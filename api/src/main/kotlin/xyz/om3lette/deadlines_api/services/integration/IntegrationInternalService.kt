@@ -70,11 +70,11 @@ class IntegrationInternalService(
         )
     )
 
-    override fun subscribeToDeadline(
+    override fun subscribeToEvent(
         request: SubscribeToRequest,
         responseObserver: StreamObserver<GeneralResponse>
     ) = responseObserver.sendResult(
-        integrationSubscriptionService.subscribeToDeadline(
+        integrationSubscriptionService.subscribeToEvent(
             request.issuerMessengerAccountId,
             request.targetId,
             request.messengerChatId,
@@ -109,11 +109,11 @@ class IntegrationInternalService(
         )
     )
 
-    override fun unsubscribeFromDeadline(
+    override fun unsubscribeFromEvent(
         request: UnsubscribeFromRequest,
         responseObserver: StreamObserver<GeneralResponse>
     ) = responseObserver.sendResult(
-        integrationSubscriptionService.unsubscribeFromDeadline(
+        integrationSubscriptionService.unsubscribeFromEvent(
             request.issuerMessengerAccountId,
             request.targetId,
             request.messengerChatId,

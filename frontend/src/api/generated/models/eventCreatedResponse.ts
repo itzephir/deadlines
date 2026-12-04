@@ -8,6 +8,6 @@ import type { EventCreatedResponseGlobalRole } from "./eventCreatedResponseGloba
 
 export interface EventCreatedResponse {
   assignees: number;
-  deadlineId: number;
+  eventId: number;
   globalRole: EventCreatedResponseGlobalRole;
 }

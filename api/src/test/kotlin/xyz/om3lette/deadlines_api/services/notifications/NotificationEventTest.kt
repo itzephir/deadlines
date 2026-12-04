@@ -23,18 +23,10 @@ class NotificationEventTest {
     fun `reminders round trip with a type while retaining existing fields`() {
         val json = mapper.valueToTree<ObjectNode>(reminder)
 
-        assertEquals("DEADLINE_REMINDER", json["type"].stringValue())
-        assertEquals(reminder.event.id, json["deadline"]["id"].longValue())
-        assertFalse(json.has("event"))
+        assertEquals("EVENT_REMINDER", json["type"].stringValue())
+        assertEquals(reminder.event.id, json["event"]["id"].longValue())
+        assertFalse(json.has("deadline"))
         assertEquals(TimeRemaining.ONE_DAY.ordinal, json["timeRemaining"].intValue())
-        assertEquals(reminder, mapper.treeToValue(json, NotificationEvent::class.java))
-    }
-
-    @Test
-    fun `legacy outbox payloads without a type deserialize as reminders`() {
-        val json = mapper.valueToTree<ObjectNode>(reminder)
-        json.remove("type")
-
         assertEquals(reminder, mapper.treeToValue(json, NotificationEvent::class.java))
     }
 
@@ -47,9 +39,9 @@ class NotificationEventTest {
         )
         val json = mapper.valueToTree<ObjectNode>(event)
 
-        assertEquals("DEADLINE_DUE_CHANGED", json["type"].stringValue())
-        assertEquals(event.event.id, json["deadline"]["id"].longValue())
-        assertFalse(json.has("event"))
+        assertEquals("EVENT_DUE_CHANGED", json["type"].stringValue())
+        assertEquals(event.event.id, json["event"]["id"].longValue())
+        assertFalse(json.has("deadline"))
         assertIs<EventDateChangedNotification>(mapper.treeToValue(json, NotificationEvent::class.java))
         assertEquals(event, mapper.treeToValue(json, NotificationEvent::class.java))
     }

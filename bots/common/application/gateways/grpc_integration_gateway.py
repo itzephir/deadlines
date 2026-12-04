@@ -158,13 +158,13 @@ class GrpcIntegrationGateway(IntegrationGateway):
                     is_admin,
                     self._integration_service.SubscribeToThread,
                 )
-            case ScopeType.DEADLINE:
+            case ScopeType.EVENT:
                 return await self._subscribe_to(
                     account_id,
                     scope_id,
                     chat_id,
                     is_admin,
-                    self._integration_service.SubscribeToDeadline,
+                    self._integration_service.SubscribeToEvent,
                 )
 
     async def _unsubscribe_from(
@@ -209,13 +209,13 @@ class GrpcIntegrationGateway(IntegrationGateway):
                     is_admin,
                     self._integration_service.UnsubscribeFromThread,
                 )
-            case ScopeType.DEADLINE:
+            case ScopeType.EVENT:
                 return await self._unsubscribe_from(
                     account_id,
                     scope_id,
                     chat_id,
                     is_admin,
-                    self._integration_service.UnsubscribeFromDeadline,
+                    self._integration_service.UnsubscribeFromEvent,
                 )
 
     async def unsubscribe_from_all(self, account_id: int, chat_id: int, is_admin: bool):

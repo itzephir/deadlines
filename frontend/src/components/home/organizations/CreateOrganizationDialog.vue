@@ -21,7 +21,7 @@ const organizationVisibilityOptions = Object.values(OrganizationResponseType).ma
 const defaultInvitationRole = "ORG_MEMBER";
 const { create } = useOrganizationMutations();
 const { formModel, formRules, invitationFormModel, validateFormData, handleCreation } = useEntityCreate<OrgFormModel>({
-  scopeType: "organization",
+  entityName: () => t("scopes.organization.name"),
   formRef,
   initialFormModel: {
     title: "",
@@ -44,7 +44,7 @@ const { formModel, formRules, invitationFormModel, validateFormData, handleCreat
 </script>
 
 <template>
-  <EntityCreationDialogLayout scope-type="organization">
+  <EntityCreationDialogLayout scope-type="organization" :entity-name="t('scopes.organization.name')">
     <Step :title="t('scopes.common.form-sections.details')" :value="1" v-slot="{ nextStep }">
       <n-form ref="formRef" :model="formModel" :rules="formRules">
         <div class="landscape-mobile:flex landscape-mobile:gap-4 landscape-mobile:min-w-[50vw]">

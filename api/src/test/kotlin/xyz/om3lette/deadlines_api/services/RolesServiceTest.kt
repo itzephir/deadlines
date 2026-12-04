@@ -61,7 +61,7 @@ class RolesServiceTest {
 
     private lateinit var organization: Organization
     private lateinit var thread: Thread
-    private lateinit var deadline: Event
+    private lateinit var event: Event
 
     private lateinit var dummyUserBob: User
 
@@ -72,9 +72,9 @@ class RolesServiceTest {
     fun commonHappyStubs() {
         organization = DomainObjectBuilder.organization()
         thread = DomainObjectBuilder.thread(organization)
-        deadline = DomainObjectBuilder.deadline(thread)
+        event = DomainObjectBuilder.event(thread)
         every { threadsRepository.findById(thread.id) } returns Optional.of(thread)
-        every { eventRepository.findById(deadline.id) } returns Optional.of(deadline)
+        every { eventRepository.findById(event.id) } returns Optional.of(event)
         every { organizationRepository.findByIdForUpdate(organization.id) } returns organization
 
         dummyUserBob = DomainObjectBuilder.userBob()
@@ -101,7 +101,7 @@ class RolesServiceTest {
         fun scopeRoleScopeTypePairs(): List<Arguments> = listOf(
             Arguments.of(ScopeRole.ORG_ADMIN, organization.id, ScopeType.ORGANIZATION),
             Arguments.of(ScopeRole.THR_ASSIGNEE, thread.id, ScopeType.THREAD),
-            Arguments.of(ScopeRole.DDL_ASSIGNEE, deadline.id, ScopeType.DEADLINE),
+            Arguments.of(ScopeRole.EVT_ASSIGNEE, event.id, ScopeType.EVENT),
         )
 
         @BeforeEach
@@ -137,7 +137,7 @@ class RolesServiceTest {
             val res = assertThrows<StatusCodeException> {
                 rolesService.changeRole(
                     dummyUserBob, organization.id, dummyUserAlice.username,
-                    ScopeRole.DDL_ASSIGNEE, ScopeType.ORGANIZATION
+                    ScopeRole.EVT_ASSIGNEE, ScopeType.ORGANIZATION
                 )
             }
             assertAll(

@@ -38,8 +38,8 @@ enum class IntegrationResultKey(private val template: String) {
     THREAD_ACCESS_DENIED("errors.thread_access_denied"),
     THREAD_NOT_FOUND("errors.thread_not_found"),
 
-    DEADLINE_ACCESS_DENIED("errors.deadline_access_denied"),
-    DEADLINE_NOT_FOUND("errors.deadline_not_found"),
+    EVENT_ACCESS_DENIED("errors.event_access_denied"),
+    EVENT_NOT_FOUND("errors.event_not_found"),
 
     REQUEST_NOT_FOUND("errors.request_not_found"),
     SERVER_INTERNAL("errors.server_internal"),

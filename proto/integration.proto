@@ -14,11 +14,11 @@ service IntegrationService {
 
   rpc SubscribeToOrganization(SubscribeToRequest) returns (GeneralResponse) {}
   rpc SubscribeToThread(SubscribeToRequest) returns (GeneralResponse) {}
-  rpc SubscribeToDeadline(SubscribeToRequest) returns (GeneralResponse) {}
+  rpc SubscribeToEvent(SubscribeToRequest) returns (GeneralResponse) {}
 
   rpc UnsubscribeFromOrganization(UnsubscribeFromRequest) returns (GeneralResponse) {}
   rpc UnsubscribeFromThread(UnsubscribeFromRequest) returns (GeneralResponse) {}
-  rpc UnsubscribeFromDeadline(UnsubscribeFromRequest) returns (GeneralResponse) {}
+  rpc UnsubscribeFromEvent(UnsubscribeFromRequest) returns (GeneralResponse) {}
   rpc UnsubscribeFromAll(UnsubscribeFromAllRequest) returns (GeneralResponse) {}
 }
 

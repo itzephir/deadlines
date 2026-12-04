@@ -11,11 +11,11 @@ class CommandName(StrEnum):
 
     SUBSCRIBE_TO_ORGANIZATION = "sub_org"
     SUBSCRIBE_TO_THREAD = "sub_thr"
-    SUBSCRIBE_TO_DEADLINE = "sub_ddl"
+    SUBSCRIBE_TO_EVENT = "sub_evt"
 
     UNSUBSCRIBE_FROM_ORGANIZATION = "unsub_org"
     UNSUBSCRIBE_FROM_THREAD = "unsub_thr"
-    UNSUBSCRIBE_FROM_DEADLINE = "unsub_ddl"
+    UNSUBSCRIBE_FROM_EVENT = "unsub_evt"
     UNSUBSCRIBE_FROM_ALL = "unsub_all"
 
 

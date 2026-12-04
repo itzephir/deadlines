@@ -1,4 +1,5 @@
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from pydantic import TypeAdapter
@@ -17,13 +18,13 @@ ADAPTER = TypeAdapter(Notification)
 
 def payload(kind="ALERT", **fields):
     return {
-        "type": "DEADLINE_REMINDER",
+        "type": "EVENT_REMINDER",
         "chatId": 1,
-        "language": "RU",
+        "language": "EN",
         "timeZone": "Europe/Moscow",
         "organization": {"id": 2, "title": "Team"},
         "thread": {"id": 3, "title": "Releases"},
-        "deadline": {
+        "event": {
             "id": 4,
             "title": "Release day",
             "due": "2026-12-01T12:00:00Z",
@@ -40,63 +41,82 @@ def translator(monkeypatch):
         "common.infrastructure.i18n.translator.TRANSLATIONS_PATH",
         Path(__file__).parents[4] / "translations",
     )
-    return I18nTranslator(Language.EN, "Deadlines")
+    return Mock(wraps=I18nTranslator(Language.EN, "Deadlines"))
 
 
-@pytest.mark.parametrize("language", list(Language))
-def test_alert_at_event_time_does_not_announce_an_overdue_deadline(
-    translator, language
+@pytest.mark.parametrize("kind", list(EventKind))
+@pytest.mark.parametrize("remaining", [0, 1, 2, 3, 4, 5])
+def test_reminders_select_the_kind_and_time_specific_template(
+    translator, kind, remaining
 ):
-    event = ADAPTER.validate_python(payload(language=language))
+    event = ADAPTER.validate_python(payload(kind=kind, timeRemaining=remaining))
     text = render_notification(event, translator)
+    presentation = NOTIFICATION_PRESENTATIONS[kind]
+    body_key = presentation.occurred if remaining == 5 else presentation.upcoming
 
-    assert "15:00 01.12.2026 UTC+03:00" in text
+    assert translator.translate.call_args_list[0].args[0] == presentation.header
+    assert translator.translate.call_args_list[-1].args[0] == body_key
     assert (
-        "Важная дата наступила"
-        if language is Language.RU
-        else "important date has arrived"
-    ) in text
-    assert "истёк" not in text
-    assert "overdue" not in text
+        translator.translate.call_args_list[-1].kwargs["due"]
+        == "15:00 01.12.2026 UTC+03:00"
+    )
     assert "Release day" in text
 
 
-@pytest.mark.parametrize("language", list(Language))
-def test_upcoming_alert_has_an_event_reminder(translator, language):
-    event = ADAPTER.validate_python(payload(language=language, timeRemaining=1))
-    text = render_notification(event, translator)
-
-    assert ("До события" if language is Language.RU else "until the event") in text
-    assert "UTC+03:00" in text
-
-
-@pytest.mark.parametrize("language", list(Language))
-def test_alert_date_change_uses_event_wording(translator, language):
+@pytest.mark.parametrize("kind", list(EventKind))
+def test_date_changes_format_both_dates_in_the_chat_time_zone(translator, kind):
     event = ADAPTER.validate_python(
         payload(
-            language=language,
-            type="DEADLINE_DUE_CHANGED",
+            kind=kind,
+            type="EVENT_DUE_CHANGED",
             oldDue="2026-11-30T12:00:00Z",
             newDue="2026-12-01T12:00:00Z",
         )
     )
-    text = render_notification(event, translator)
+    render_notification(event, translator)
 
-    assert (
-        "Дата события изменена" if language is Language.RU else "Event date changed"
-    ) in text
-    assert "30.11.2026" in text
-    assert "01.12.2026" in text
+    translator.translate.assert_any_call(
+        NOTIFICATION_PRESENTATIONS[kind].date_changed,
+        Language.EN,
+        old_due="15:00 30.11.2026 UTC+03:00",
+        new_due="15:00 01.12.2026 UTC+03:00",
+    )
 
 
-def test_old_messages_default_to_deadline(translator):
+@pytest.mark.parametrize("field", ["event", "deadline"])
+@pytest.mark.parametrize(
+    "legacy_type,canonical_type",
+    [
+        (None, "EVENT_REMINDER"),
+        ("DEADLINE_REMINDER", "EVENT_REMINDER"),
+        ("EVENT_REMINDER", "EVENT_REMINDER"),
+        ("DEADLINE_DUE_CHANGED", "EVENT_DUE_CHANGED"),
+        ("EVENT_DUE_CHANGED", "EVENT_DUE_CHANGED"),
+    ],
+)
+def test_legacy_and_current_messages_normalize_to_event_payloads(
+    field, legacy_type, canonical_type
+):
     value = payload()
-    del value["deadline"]["kind"]
-    del value["type"]
-    event = ADAPTER.validate_python(value)
+    value[field] = value.pop("event")
+    if legacy_type is None:
+        value.pop("type")
+        value[field].pop("kind")
+    else:
+        value["type"] = legacy_type
+    if canonical_type == "EVENT_DUE_CHANGED":
+        value.update(oldDue="2026-11-30T12:00:00Z", newDue="2026-12-01T12:00:00Z")
 
-    assert event.event.kind == "DEADLINE"
-    assert "Срок выполнения истёк" in render_notification(event, translator)
+    event = ADAPTER.validate_python(value)
+    wire = event.model_dump(mode="json", by_alias=True)
+
+    assert event.type == canonical_type
+    assert event.event.id == 4
+    assert "event" in wire
+    assert "deadline" not in wire
+    assert wire["type"] == canonical_type
+    if legacy_type is None:
+        assert event.event.kind is EventKind.DEADLINE
 
 
 def test_unknown_kind_is_rejected():
@@ -104,15 +124,10 @@ def test_unknown_kind_is_rejected():
         ADAPTER.validate_python(payload(kind="UNKNOWN"))
 
 
+def test_unknown_notification_type_is_rejected():
+    with pytest.raises(ValueError):
+        ADAPTER.validate_python(payload(type="UNKNOWN"))
+
+
 def test_all_event_kinds_have_notification_presentations():
     assert set(NOTIFICATION_PRESENTATIONS) == set(EventKind)
-
-
-@pytest.mark.parametrize("kind", list(EventKind))
-def test_generic_event_model_preserves_the_published_kafka_field(kind):
-    event = ADAPTER.validate_python(payload(kind=kind))
-    wire = event.model_dump(mode="json", by_alias=True)
-
-    assert event.event.kind is kind
-    assert wire["deadline"]["kind"] == kind.value
-    assert "event" not in wire

@@ -4,12 +4,10 @@ import { useI18n } from "vue-i18n";
 import type { UserScopeResponseRole } from "@/api/generated/models";
 import { tEntityToastAction, tFormError } from "@/locales/utils";
 import emitter from "@/plugins/emitter";
-import type { ScopeType } from "@/types/scope";
 import { useRequestError } from "./useRequestError";
 
 export function useEntityCreate<T extends object>(config: {
-  scopeType: ScopeType;
-  entityName?: MaybeRefOrGetter<string>;
+  entityName: MaybeRefOrGetter<string>;
   formRef: Ref<FormInst | null>;
   initialFormModel: T;
   extraFormRules?: FormRules;
@@ -37,11 +35,7 @@ export function useEntityCreate<T extends object>(config: {
 
     try {
       await config.create(formModel.value as T, invitationFormModel.value);
-      message.success(
-        config.entityName
-          ? t("scopes.toasts.entity-created", { entity: toValue(config.entityName) })
-          : tEntityToastAction(t, config.scopeType, "created"),
-      );
+      message.success(tEntityToastAction(t, toValue(config.entityName), "created"));
       emitter.emit("closeCreateEntityDialog");
     } catch (error) {
       displayError(error);

@@ -67,7 +67,7 @@ object DatabaseObjectBuilder {
         )
     }
 
-    fun insertDeadline(
+    fun insertEvent(
         jdbc: JdbcTemplate,
         id: Long,
         threadId: Long,

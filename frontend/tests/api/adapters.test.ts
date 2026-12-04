@@ -18,7 +18,7 @@ import {
   toThreadWithRole,
   toTimestamp,
 } from "@/api/adapters";
-import { attachment, deadline, instant, invitation, organization, thread, timestamp, user } from "./fixtures";
+import { attachment, event, instant, invitation, organization, thread, timestamp, user } from "./fixtures";
 
 test("toOrganization normalizes dates immutably", () => {
   const input = organization();
@@ -31,7 +31,7 @@ test("toOrganization normalizes dates immutably", () => {
 });
 
 test("toEvent normalizes dates and defaults", () => {
-  const input = deadline();
+  const input = event();
   const original = structuredClone(input);
 
   const result = toEvent(input);
@@ -249,7 +249,7 @@ test("toCreateOtpRequest normalizes usernames immutably", () => {
 });
 
 test("toCreateEventRequest serializes the due date", () => {
-  const result = toCreateEventRequest({ title: "Deadline", due: timestamp, invitations: [] });
+  const result = toCreateEventRequest({ title: "Event", due: timestamp, invitations: [] });
 
   expect(result.due).toBe(instant);
 });
@@ -294,10 +294,10 @@ const createRequests = [
     create: (invitations: InvitationInput[]) => toCreateThreadRequest({ title: "Thread", invitations }),
   },
   {
-    name: "deadline",
-    role: "DDL_ASSIGNEE",
+    name: "event",
+    role: "EVT_ASSIGNEE",
     create: (invitations: InvitationInput[]) =>
-      toCreateEventRequest({ title: "Deadline", due: timestamp, invitations }),
+      toCreateEventRequest({ title: "Event", due: timestamp, invitations }),
   },
 ];
 

@@ -12,7 +12,7 @@ import {
   useRemoveThreadAssignee,
 } from "@/api/generated/endpoints/threads/threads";
 import type { ThreadResponseWithRole } from "@/api/generated/models";
-import { clearThreadDeadlines, refreshDeadlineAccess } from "@/composables/deadlines/deadlineCache";
+import { clearThreadEvents, refreshEventAccess } from "@/composables/events/eventCache";
 import { organizationsListPrefix } from "@/composables/organizations/useOrganizations";
 import { clearQueryEntries, refreshQueryEntries, removeInfiniteQueryItems } from "@/composables/shared/queryCache";
 import { useCurrentScopeStore } from "@/stores/CurrentScopeStore";
@@ -45,7 +45,7 @@ export function useThreadMutations(organizationId: MaybeRefOrGetter<number>) {
       ...(assignees
         ? [
             refreshQueryEntries(cache, { key: getGetThreadAssigneesQueryKey(id, { page: 0, size: 10 }).slice(0, -1) }),
-            refreshDeadlineAccess(cache),
+            refreshEventAccess(cache),
           ]
         : []),
     ]);
@@ -96,11 +96,11 @@ export function useThreadMutations(organizationId: MaybeRefOrGetter<number>) {
           clearQueryEntries(cache, key);
         }
 
-        if (scope.threadId === threadId || scope.deadline?.threadId === threadId) scope.exitScope("thread");
+        if (scope.threadId === threadId || scope.event?.threadId === threadId) scope.exitScope("thread");
         return Promise.all([
           refreshLists(parent.organizationId),
           refreshParent(parent.organizationId),
-          clearThreadDeadlines(cache, threadId),
+          clearThreadEvents(cache, threadId),
         ]);
       },
     },

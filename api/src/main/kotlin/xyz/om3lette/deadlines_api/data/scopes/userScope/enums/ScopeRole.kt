@@ -2,7 +2,7 @@ package xyz.om3lette.deadlines_api.data.scopes.userScope.enums
 
 enum class ScopeRole(val assignedToScopeType: ScopeType, val rank: Int) {
     ORG_MEMBER(ScopeType.ORGANIZATION, 0),
-    DDL_ASSIGNEE(ScopeType.DEADLINE, 1),
+    EVT_ASSIGNEE(ScopeType.EVENT, 1),
     THR_ASSIGNEE(ScopeType.THREAD, 2),
     THR_ADMIN(ScopeType.THREAD, 3),
     THR_OWNER(ScopeType.THREAD, 4),

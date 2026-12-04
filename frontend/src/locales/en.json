@@ -119,8 +119,8 @@
         "orgId": "Organization ID",
         "threadId": "Thread ID",
         "thrId": "Thread ID",
-        "deadlineId": "Deadline ID",
-        "ddlId": "Deadline ID",
+        "eventId": "Event ID",
+        "evtId": "Event ID",
         "attachmentId": "Attachment ID",
         "invitationId": "Invitation ID",
         "memberUsername": "Member username",
@@ -186,11 +186,10 @@
       "thread": {
         "not-found": "The thread was not found."
       },
-      "deadline": {
-        "not-found": "The deadline was not found.",
+      "event": {
+        "not-found": "The event was not found.",
         "invalid-timestamp": "The date must be at least {min} minutes in the future. Only {remaining} minutes remain.",
-        "assignee-limit-exceeded": "Assignee limit exceeded.",
-        "alert-completion-not-allowed": "Alerts are important dates and have no completion status."
+        "assignee-limit-exceeded": "Assignee limit exceeded."
       },
       "integration": {
         "account-not-available": "This account is already linked to another user.",
@@ -296,7 +295,7 @@
     "buttons": {
       "organizations": "Organizations",
       "threads": "Threads",
-      "deadlines": "Dates",
+      "events": "Deadlines",
       "invitations": "Invitations"
     }
   },
@@ -457,10 +456,10 @@
         "assignee": "Assignee",
         "owner": "Owner"
       },
-      "x-of-total-deadlines-done": "{done} of {total} deadlines done "
+      "x-of-total-events-done": "{done} of {total} events completed"
     },
-    "deadline": {
-      "name": "Deadline",
+    "event": {
+      "name": "Event",
       "header": "Deadlines and alerts",
       "description": "Track due dates and important events",
       "no-assignees": "No assignees yet",

@@ -15,7 +15,7 @@ class EventReminderCustomRepositoryImpl(
     override fun findNotificationRecipientsAndInsertIntoOutbox(batchSize: Int) {
         val sql = """
             WITH due AS (
-                SELECT dn.id AS notification_id, dn.type, dn.deadline_id
+                SELECT dn.id AS notification_id, dn.type, dn.deadline_id AS event_id
                 FROM deadline_notifications dn
                 WHERE dn.send_at <= now() AND dn.status = 'P'
                 ORDER BY dn.send_at, dn.id
@@ -36,7 +36,7 @@ class EventReminderCustomRepositoryImpl(
                 )
                 SELECT
                     notification_id,
-                    'DDL_EXPIRATION',
+                    'EVT_EXPIRATION',
                     messenger,
                     now(),
                     'P',
@@ -44,7 +44,7 @@ class EventReminderCustomRepositoryImpl(
                     100,
                     'private.integration.notifications',
                     jsonb_build_object(
-                        'type', 'DEADLINE_REMINDER',
+                        'type', 'EVENT_REMINDER',
                         'chatId', messenger_chat_id,
                         'timeZone', time_zone,
                         'timeRemaining', type,
@@ -57,15 +57,15 @@ class EventReminderCustomRepositoryImpl(
                             'id', thread_id,
                             'title', thread_title
                         ),
-                        'deadline', jsonb_build_object(
-                            'id', r.deadline_id,
-                            'title', deadline_title,
+                        'event', jsonb_build_object(
+                            'id', r.event_id,
+                            'title', event_title,
                             'due', due,
                             'kind', kind
                         )
                     )
                 FROM due m
-                JOIN deadline_notification_recipients r ON r.deadline_id = m.deadline_id
+                JOIN event_notification_recipients r ON r.event_id = m.event_id
                 WHERE r.is_completed = false
                 RETURNING notification_id
             )
