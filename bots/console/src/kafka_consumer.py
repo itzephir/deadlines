@@ -45,7 +45,7 @@ def build_console_consumer(
             event.chat_id,
             render_notification(event, translator),
             AppRedirect(
-                path=f"/deadline?ddlId={event.event.id}",
+                path=f"/event?evtId={event.event.id}",
                 display_text=translator.translate(
                     NOTIFICATION_PRESENTATIONS[event.event.kind].action,
                     event.language,

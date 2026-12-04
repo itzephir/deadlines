@@ -16,8 +16,8 @@ import java.time.Instant
 @Table(name = "deadline_attachments")
 data class Attachment(
     @Id
-    @SequenceGenerator(name = "ddl_attach_seq", sequenceName = "ddl_attach_sequence", initialValue = 1)
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "ddl_attach_seq")
+    @SequenceGenerator(name = "evt_attach_seq", sequenceName = "ddl_attach_sequence", initialValue = 1)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "evt_attach_seq")
     val id: Long,
 
     @Column(nullable = false, unique = true, length = 64)

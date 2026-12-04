@@ -32,16 +32,16 @@ export function thread(fields: Partial<ThreadResponseWithRole> = {}): ThreadResp
     createdAt: instant,
     role: null,
     globalRole: "ORG_MEMBER",
-    stats: { assignees: 2, completedDeadlines: 1, deadlines: 3 },
-    permissions: { createDeadlines: true, delete: false, manageAssignees: false, update: false },
+    stats: { assignees: 2, completedEvents: 1, events: 3 },
+    permissions: { createEvents: true, delete: false, manageAssignees: false, update: false },
     ...fields,
   };
 }
 
-export function deadline(fields: Partial<EventResponseWithRole> = {}): EventResponseWithRole {
+export function event(fields: Partial<EventResponseWithRole> = {}): EventResponseWithRole {
   return {
     id: 3,
-    title: "Deadline",
+    title: "Event",
     kind: "DEADLINE",
     description: null,
     threadId: 2,

@@ -3,7 +3,7 @@ import { ref } from "vue";
 import { type EventModel, toEvent } from "@/api/adapters/event";
 import { type OrganizationModel, toOrganization } from "@/api/adapters/organization";
 import { type ThreadModel, toThread } from "@/api/adapters/thread";
-import { getGetDeadlineQueryKey } from "@/api/generated/endpoints/deadlines/deadlines";
+import { getGetEventQueryKey } from "@/api/generated/endpoints/events/events";
 import { getGetOrganizationMetadataQueryKey } from "@/api/generated/endpoints/organizations/organizations";
 import { getGetThreadQueryKey } from "@/api/generated/endpoints/threads/threads";
 import type { OrganizationResponse, ThreadResponse } from "@/api/generated/models";
@@ -13,12 +13,12 @@ import type { ScopeType } from "@/types/scope";
 type ScopeEntity =
   | { entity: OrganizationModel; type: "organization" }
   | { entity: ThreadModel; type: "thread" }
-  | { entity: EventModel; type: "deadline" };
+  | { entity: EventModel; type: "event" };
 
 export type ScopeHierarchy = {
   organization: OrganizationModel | null;
   thread: ThreadModel | null;
-  deadline: EventModel | null;
+  event: EventModel | null;
 };
 
 export const useCurrentScopeStore = defineStore("currentScope", () => {
@@ -32,29 +32,29 @@ export const useCurrentScopeStore = defineStore("currentScope", () => {
   const threadId = ref<number | null>(null);
   const thread = useCachedEntity(threadId, getGetThreadQueryKey, toThread<ThreadResponse>);
 
-  const deadlineId = ref<number | null>(null);
-  const deadline = useCachedEntity(deadlineId, getGetDeadlineQueryKey, toEvent);
+  const eventId = ref<number | null>(null);
+  const event = useCachedEntity(eventId, getGetEventQueryKey, toEvent);
 
   function withScope(config: ScopeEntity) {
     switch (config.type) {
       case "organization":
         organizationId.value = config.entity.id;
         threadId.value = null;
-        deadlineId.value = null;
+        eventId.value = null;
         break;
       case "thread":
         if (organizationId.value !== config.entity.organizationId) {
           organizationId.value = null;
         }
         threadId.value = config.entity.id;
-        deadlineId.value = null;
+        eventId.value = null;
         break;
-      case "deadline":
+      case "event":
         if (threadId.value !== config.entity.threadId) {
           organizationId.value = null;
           threadId.value = null;
         }
-        deadlineId.value = config.entity.id;
+        eventId.value = config.entity.id;
         break;
     }
   }
@@ -64,14 +64,14 @@ export const useCurrentScopeStore = defineStore("currentScope", () => {
       case "organization":
         organizationId.value = null;
         threadId.value = null;
-        deadlineId.value = null;
+        eventId.value = null;
         break;
       case "thread":
         threadId.value = null;
-        deadlineId.value = null;
+        eventId.value = null;
         break;
-      case "deadline":
-        deadlineId.value = null;
+      case "event":
+        eventId.value = null;
         break;
     }
   }
@@ -85,13 +85,13 @@ export const useCurrentScopeStore = defineStore("currentScope", () => {
     if (scope.thread && scope.organization?.id !== scope.thread.organizationId) {
       throw new Error("Thread does not belong to the current organization");
     }
-    if (scope.deadline && scope.thread?.id !== scope.deadline.threadId) {
-      throw new Error("Deadline does not belong to the current thread");
+    if (scope.event && scope.thread?.id !== scope.event.threadId) {
+      throw new Error("Event does not belong to the current thread");
     }
 
     organizationId.value = scope.organization?.id ?? null;
     threadId.value = scope.thread?.id ?? null;
-    deadlineId.value = scope.deadline?.id ?? null;
+    eventId.value = scope.event?.id ?? null;
   }
 
   function $reset() {
@@ -103,8 +103,8 @@ export const useCurrentScopeStore = defineStore("currentScope", () => {
     organizationId,
     thread,
     threadId,
-    deadline,
-    deadlineId,
+    event,
+    eventId,
     withScope,
     exitScope,
     exitAndSet,

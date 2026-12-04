@@ -60,11 +60,11 @@ class PermissionServiceTest {
 
     private lateinit var organization: Organization
     private lateinit var thread: Thread
-    private lateinit var deadline: Event
+    private lateinit var event: Event
 
     fun orgScope() = OrganizationScope(organization.id, organization)
     fun thrScope() = ThreadScope(thread)
-    fun ddlScope() = EventScope(deadline)
+    fun evtScope() = EventScope(event)
 
     private val maxLinkedAccountsPerMessenger = 5
 
@@ -78,7 +78,7 @@ class PermissionServiceTest {
 
         organization = DomainObjectBuilder.organization()
         thread = DomainObjectBuilder.thread(organization)
-        deadline = DomainObjectBuilder.deadline(thread)
+        event = DomainObjectBuilder.event(thread)
 
         // Cache passthrough
         every {
@@ -93,7 +93,7 @@ class PermissionServiceTest {
         when (permissionScope) {
             is OrganizationScope -> withRole(user, orgId = permissionScope.orgId, role = role)
             is ThreadScope -> withRole(user, thread = permissionScope.thread, role = role)
-            is EventScope -> withRole(user, deadline = permissionScope.event, role = role)
+            is EventScope -> withRole(user, event = permissionScope.event, role = role)
         }
     }
 
@@ -101,18 +101,18 @@ class PermissionServiceTest {
         user: User,
         orgId: Long? = null,
         thread: Thread? = null,
-        deadline: Event? = null,
+        event: Event? = null,
         role: ScopeRole?,
         useAny: Boolean = false,
     ) {
         assertTrue(
-            listOf(orgId, thread, deadline).count { it != null } <= 1,
+            listOf(orgId, thread, event).count { it != null } <= 1,
             "Only one of ORG, THR, DDL or none can be supplied"
         )
 
         var curOrgId: Long? = orgId
         var thrId: Long? = null
-        var ddlId: Long? = null
+        var evtId: Long? = null
 
         var roleScopeId = orgId ?: 0
         var roleScopeType = ScopeType.ORGANIZATION
@@ -122,19 +122,19 @@ class PermissionServiceTest {
             thrId = thread.id
             roleScopeId = thread.id
             roleScopeType = ScopeType.THREAD
-        } else if (deadline != null) {
-            curOrgId = deadline.thread.organization.id
-            thrId = deadline.thread.id
-            ddlId = deadline.id
-            roleScopeId = deadline.id
-            roleScopeType = ScopeType.DEADLINE
+        } else if (event != null) {
+            curOrgId = event.thread.organization.id
+            thrId = event.thread.id
+            evtId = event.id
+            roleScopeId = event.id
+            roleScopeType = ScopeType.EVENT
         }
         every {
             userScopeRepository.findUserRolesInScope(
                 user.id,
                 if (useAny && curOrgId == null) any() else curOrgId,
                 if (useAny && thrId == null) any() else thrId,
-                if (useAny && ddlId == null) any() else ddlId
+                if (useAny && evtId == null) any() else evtId
             )
         } returns if (role == null) emptyList()
                   else listOf(ScopeRoleDTO(role, roleScopeId, roleScopeType))
@@ -145,7 +145,7 @@ class PermissionServiceTest {
             is Long -> withRole(user, orgId = target, role = role)
             is Organization -> withRole(user, orgId = target.id, role = role)
             is Thread -> withRole(user, thread = target, role = role)
-            is Event -> withRole(user, deadline = target, role = role)
+            is Event -> withRole(user, event = target, role = role)
             else -> throw IllegalArgumentException("Unsupported permission target: ${target!!::class}")
         }
     }
@@ -363,54 +363,54 @@ class PermissionServiceTest {
     @Nested
     inner class EventPermissions {
         @Nested
-        inner class HasDeadlineAccess {
+        inner class HasEventAccess {
             @Test
-            fun `deadlines in public org are accessible by everyone`() {
-                withRole(nonAdmin, deadline = deadline, role = null)
-                assertTrue(permissionService.hasAccess(nonAdmin, ddlScope()))
+            fun `events in public org are accessible by everyone`() {
+                withRole(nonAdmin, event = event, role = null)
+                assertTrue(permissionService.hasAccess(nonAdmin, evtScope()))
             }
 
             @Test
-            fun `deadline in public organization is available anonymously`() {
-                assertTrue(permissionService.hasAccess(null, ddlScope()))
+            fun `event in public organization is available anonymously`() {
+                assertTrue(permissionService.hasAccess(null, evtScope()))
             }
 
             @Test
-            fun `deadline in private organization is not available anonymously`() {
+            fun `event in private organization is not available anonymously`() {
                 organization.type = OrganizationType.PRIVATE
-                assertFalse(permissionService.hasAccess(null, ddlScope()))
+                assertFalse(permissionService.hasAccess(null, evtScope()))
             }
 
             @Test
-            fun `deadlines in private organizations are only accessible by deadline assignees or higher`() {
+            fun `events in private organizations are only accessible by event assignees or higher`() {
                 organization.type = OrganizationType.PRIVATE
-                withRole(nonAdmin, deadline = deadline, role = null)
+                withRole(nonAdmin, event = event, role = null)
 
-                assertFalse (permissionService.hasAccess(nonAdmin, ddlScope()))
+                assertFalse (permissionService.hasAccess(nonAdmin, evtScope()))
 
-                withRole(nonAdmin, deadline = deadline, role = ScopeRole.DDL_ASSIGNEE)
-                assertTrue(permissionService.hasAccess(nonAdmin, ddlScope()))
+                withRole(nonAdmin, event = event, role = ScopeRole.EVT_ASSIGNEE)
+                assertTrue(permissionService.hasAccess(nonAdmin, evtScope()))
             }
         }
 
         @Test
-        fun canCreateOrDeleteDeadline() = testForMinAcceptableRoleRaw(
-            ScopeRole.THR_ADMIN, thread, permissionService::canCreateDeadline
+        fun canCreateOrDeleteEvent() = testForMinAcceptableRoleRaw(
+            ScopeRole.THR_ADMIN, thread, permissionService::canCreateEvent
         )
 
         @Test
-        fun canUpdateDeadline() = testForMinAcceptableRole(
-            ScopeRole.THR_ADMIN, ddlScope(), permissionService::canUpdate
+        fun canUpdateEvent() = testForMinAcceptableRole(
+            ScopeRole.THR_ADMIN, evtScope(), permissionService::canUpdate
         )
 
         @Test
-        fun canManageDeadlineAssignees() = testForMinAcceptableRole(
-            ScopeRole.THR_ADMIN, ddlScope(), permissionService::canAddAssignees
+        fun canManageEventAssignees() = testForMinAcceptableRole(
+            ScopeRole.THR_ADMIN, evtScope(), permissionService::canAddAssignees
         )
 
         @Test
-        fun canManageDeadlineAttachments() = testForMinAcceptableRoleRaw(
-            ScopeRole.DDL_ASSIGNEE, deadline, permissionService::canManageDeadlineAttachments
+        fun canManageEventAttachments() = testForMinAcceptableRoleRaw(
+            ScopeRole.EVT_ASSIGNEE, event, permissionService::canManageEventAttachments
         )
     }
 
@@ -429,16 +429,16 @@ class PermissionServiceTest {
                 permissionService.buildOrganizationPermissions(null, organization.id)
             )
             assertEquals(
-                ThreadPermissions(update = false, delete = false, manageAssignees = false, createDeadlines = false),
+                ThreadPermissions(update = false, delete = false, manageAssignees = false, createEvents = false),
                 permissionService.buildThreadPermissions(null, thread)
             )
             assertEquals(
                 EventPermissions(update = false, delete = false, manageAssignees = false, manageAttachments = false),
-                permissionService.buildDeadlinePermissions(null, deadline)
+                permissionService.buildEventPermissions(null, event)
             )
             assertEquals(
                 AttachmentPermissions(update = false, delete = false),
-                permissionService.buildDeadlineAttachmentPermissions(
+                permissionService.buildEventAttachmentPermissions(
                     null,
                     Attachment(
                         id = 1,
@@ -447,7 +447,7 @@ class PermissionServiceTest {
                         mimeType = "text/plain",
                         sizeBytes = 1,
                         uploadedBy = nonAdmin,
-                        event = deadline,
+                        event = event,
                         uploadedAt = Instant.EPOCH
                     )
                 )

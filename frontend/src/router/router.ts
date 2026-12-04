@@ -14,9 +14,9 @@ const router = createRouter({
       component: () => import("../views/ThreadsView.vue"),
     },
     {
-      path: "/deadlines",
-      name: "Deadlines",
-      component: () => import("../views/DeadlinesView.vue"),
+      path: "/events",
+      name: "Events",
+      component: () => import("../views/EventsView.vue"),
     },
     {
       path: "/invitations",
@@ -34,9 +34,9 @@ const router = createRouter({
       component: () => import("../views/OtpView.vue"),
     },
     {
-      path: "/deadline",
-      name: "Deadline",
-      component: () => import("../views/DeadlineView.vue"),
+      path: "/event",
+      name: "Event",
+      component: () => import("../views/EventView.vue"),
     },
     {
       path: "/profile",

@@ -21,7 +21,7 @@ import xyz.om3lette.deadlines_api.services.RolesService
 
 @RestController
 @RequestMapping("/roles")
-@Tag(name = "Roles", description = "Role management in organization / thread / deadline")
+@Tag(name = "Roles", description = "Role management in organization / thread / event")
 class RolesController(
     private val rolesService: RolesService
 ) {
@@ -62,14 +62,14 @@ class RolesController(
     )
 
     @SecurityRequirement(name = "bearerAuth")
-    @PostMapping("/deadline/{deadlineId}")
-    @Operation(summary = "Assign a deadline role to user")
-    fun changeDeadlineRole(
+    @PostMapping("/event/{eventId}")
+    @Operation(summary = "Assign a event role to user")
+    fun changeEventRole(
         @AuthenticationPrincipal issuer: User,
-        @PathVariable @Positive deadlineId: Long,
+        @PathVariable @Positive eventId: Long,
         @Valid @RequestBody request: ChangeRoleRequest
     ) = rolesService.changeRole(
-        issuer, deadlineId, request.subjectUsername, request.newRole, ScopeType.DEADLINE
+        issuer, eventId, request.subjectUsername, request.newRole, ScopeType.EVENT
     )
 
     @GetMapping("/metadata")

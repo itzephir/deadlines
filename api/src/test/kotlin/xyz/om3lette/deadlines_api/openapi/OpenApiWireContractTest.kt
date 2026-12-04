@@ -58,7 +58,7 @@ class OpenApiWireContractTest {
     @Autowired private lateinit var jwtService: JwtService
     @MockitoBean private lateinit var users: UserRepository
     @MockitoBean private lateinit var attachments: AttachmentsService
-    @MockitoBean private lateinit var deadlines: EventService
+    @MockitoBean private lateinit var events: EventService
 
     private val client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build()
     private val mapper = JsonMapper.builder().build()
@@ -73,13 +73,13 @@ class OpenApiWireContractTest {
 
     @Test
     fun `live JSON serialization agrees with the documented Kotlin property names`() {
-        Mockito.`when`(deadlines.getEvent(any(User::class.java), anyLong())).thenReturn(
+        Mockito.`when`(events.getEvent(any(User::class.java), anyLong())).thenReturn(
             EventResponse(
                 EventDTO(42, "Event", null, Instant.EPOCH, Instant.EPOCH, true, 3, EventKind.DEADLINE),
                 EventStatsResponse(0, 0), EventPermissions(false, false, false, false)
             ).withRole(null, null)
         )
-        val response = send("/api/deadlines/42")
+        val response = send("/api/events/42")
         assertEquals(200, response.statusCode())
         assertTrue(response.headers().firstValue("content-type").orElse("").startsWith("application/json"))
         val body = mapper.readTree(response.body())
@@ -94,8 +94,8 @@ class OpenApiWireContractTest {
         Mockito.doAnswer { invocation ->
             completed = invocation.getArgument(4)
             null
-        }.`when`(deadlines).patchEvent(any(User::class.java) ?: user, anyLong(), Mockito.isNull(), Mockito.isNull(), Mockito.anyBoolean(), Mockito.isNull())
-        val patch = send("/api/deadlines/42", "PATCH", "application/json", """{"isCompleted":true}""".toByteArray())
+        }.`when`(events).patchEvent(any(User::class.java) ?: user, anyLong(), Mockito.isNull(), Mockito.isNull(), Mockito.anyBoolean(), Mockito.isNull())
+        val patch = send("/api/events/42", "PATCH", "application/json", """{"isCompleted":true}""".toByteArray())
         assertEquals(200, patch.statusCode())
         assertEquals(true, completed)
 
@@ -111,7 +111,7 @@ class OpenApiWireContractTest {
         Mockito.doAnswer { invocation ->
             kinds.add(invocation.getArgument(6))
             EventCreatedResponse(42, 0, ScopeRole.ORG_OWNER)
-        }.`when`(deadlines).createEvent(
+        }.`when`(events).createEvent(
             any(User::class.java) ?: user, anyLong(), any(String::class.java) ?: "",
             Mockito.isNull(), any(Instant::class.java) ?: Instant.EPOCH,
             any(UsernameRolePairList::class.java) ?: UsernameRolePairList(emptyList()),
@@ -119,12 +119,12 @@ class OpenApiWireContractTest {
         )
         val fields = """"title":"Event","due":"2026-12-01T12:00:00Z","invitations":[]"""
         listOf("{$fields}", "{$fields,\"kind\":\"ALERT\"}").forEach { body ->
-            val response = send("/api/threads/3/deadlines", "POST", "application/json", body.toByteArray())
+            val response = send("/api/threads/3/events", "POST", "application/json", body.toByteArray())
             assertEquals(200, response.statusCode(), response.body())
-            assertEquals(42, mapper.readTree(response.body()).path("deadlineId").asInt())
+            assertEquals(42, mapper.readTree(response.body()).path("eventId").asInt())
         }
         assertEquals(listOf(EventKind.DEADLINE, EventKind.ALERT), kinds)
-        assertEquals(422, send("/api/threads/3/deadlines", "POST", "application/json", "{$fields,\"kind\":\"UNKNOWN\"}".toByteArray()).statusCode())
+        assertEquals(422, send("/api/threads/3/events", "POST", "application/json", "{$fields,\"kind\":\"UNKNOWN\"}".toByteArray()).statusCode())
     }
 
     @Test
@@ -155,7 +155,7 @@ class OpenApiWireContractTest {
             "Content-Type: application/octet-stream\r\n\r\n"
         ).toByteArray()
         val payload = prefix + bytes + "\r\n--$boundary--\r\n".toByteArray()
-        val response = send("/api/deadlines/42/attachments", "POST", "multipart/form-data; boundary=$boundary", payload)
+        val response = send("/api/events/42/attachments", "POST", "multipart/form-data; boundary=$boundary", payload)
         assertEquals(200, response.statusCode(), response.body())
         assertEquals(99, mapper.readTree(response.body()).path("attachmentId").asInt())
         assertContentEquals(bytes, receivedBytes)
@@ -164,7 +164,7 @@ class OpenApiWireContractTest {
 
         // The same metadata as text/plain must not pass as a JSON request part.
         val invalid = prefix.toString(Charsets.UTF_8).replace("Content-Type: application/json", "Content-Type: text/plain").toByteArray() + bytes + "\r\n--$boundary--\r\n".toByteArray()
-        assertEquals(415, send("/api/deadlines/42/attachments", "POST", "multipart/form-data; boundary=$boundary", invalid).statusCode())
+        assertEquals(415, send("/api/events/42/attachments", "POST", "multipart/form-data; boundary=$boundary", invalid).statusCode())
     }
 
     @Test

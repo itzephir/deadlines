@@ -37,10 +37,10 @@ ru:
         ## Команды:
         1) `/sub_org <ORGANIZATION_ID:Number>` - подписывает чат на указанную организацию
         2) `/sub_thr <THREAD_ID:Number>` - подписывает чат на указанный раздел
-        3) `/sub_ddl <DEADLINE_ID:Number>` - подписывает чат на указанный дедлайн
+        3) `/sub_evt <DEADLINE_ID:Number>` - подписывает чат на указанный дедлайн
         4) `/unsub_org <ORGANIZATION_ID:Number>` - отписывает чат от указанной организации
         5) `/unsub_thr <THREAD_ID:Number>` - отписывает чат от указанного раздела
-        6) `/unsub_ddl <DEADLINE_ID:Number>` - отписывает чат от указанного дедлайна
+        6) `/unsub_evt <DEADLINE_ID:Number>` - отписывает чат от указанного дедлайна
         7) `/unsub_all` - удаляет все подписки чата
 
         > Замените `<TMP_VALUE>` на реальное значение, чтобы команда сработала
@@ -79,7 +79,7 @@ ru:
     user_not_found: "Пользователь не найден. Сначала зарегистрируйтесь в приложении"
     organization_not_found: "Организация не найдена"
     thread_not_found: "Раздел не найден"
-    deadline_not_found: "Дедлайн не найден"
+    event_not_found: "Дедлайн не найден"
     linked_account_not_found: "Этот аккаунт не привязан к аккаунту `%app_name`"
     chat_management_denied: "У вас недостаточно прав на использование интеграционных коммандами в этом чате"
     server_internal: "Ошибка сервера. Пожалуйста, попробуйте позже"
@@ -89,7 +89,7 @@ ru:
     chat_already_registered: "Чат уже зарегистрирован"
     organization_access_denied: "Отказано в доступе к организации"
     thread_access_denied: "Отказано в доступе к разделу"
-    deadline_access_denied: "Отказано в доступе к дедлайну"
+    event_access_denied: "Отказано в доступе к дедлайну"
   time:
     fifteen_minutes: "15 минут"
     one_hour: "1 часа"
@@ -97,11 +97,11 @@ ru:
     one_week: "1 недели"
     one_month: "1 месяца"
   notifications:
-    alert_header: "# %title\n\nАлерт\nОрганизация: %organization\nРаздел: %thread"
+    alert_header: "# %title\n\nОповещение\nОрганизация: %organization\nРаздел: %thread"
     alert_upcoming: "Дата события: %due\nДо события осталось менее **%time_remaining**"
     alert_occurred: "Дата события: %due\n**Важная дата наступила.**"
     alert_date_changed: "**Дата события изменена**\nБыло: %old_due\nСтало: %new_due"
-    go_to_alert: "Перейти к алерту"
+    go_to_alert: "Перейти к оповещению"
     deadline_header: "# %title\n\nОрганизация: %organization\nРаздел: %thread"
     deadline_expiry: "Крайний срок: %due\nОсталось менее **%time_remaining**"
     deadline_overdue: "Крайний срок: %due\n**Срок выполнения истёк.**\n_Лучше поздно, чем никогда._"
@@ -134,7 +134,7 @@ ru:
     thread:
       success: "Чат подписан на дедлайны в разделе"
       already_subscribed: "Этот чат уже подписан на данный раздел"
-    deadline:
+    event:
       success: "Чат подписан на дедлайн"
       already_subscribed: "Этот чат уже подписан на данный дедлайн"
   unsub:
@@ -144,7 +144,7 @@ ru:
     thread:
       success: "Чат более не подписан на дедлайны в разделе"
       not_subscribed: "Этот чат не подписан на данный раздел"
-    deadline:
+    event:
       success: "Чат более не подписан на дедлайн"
       not_subscribed: "Этот чат не подписан на данный дедлайн"
     all:

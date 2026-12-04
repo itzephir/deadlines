@@ -17,9 +17,9 @@ class NotificationService(
     }
 
     @Transactional
-    fun notifyDeadlineDueChanged(deadlineId: Long, oldDue: Instant, newDue: Instant) {
+    fun notifyEventDueChanged(eventId: Long, oldDue: Instant, newDue: Instant) {
         if (oldDue == newDue) return
 
-        outboxRepository.enqueueDeadlineDueChanged(deadlineId, oldDue, newDue)
+        outboxRepository.enqueueEventDueChanged(eventId, oldDue, newDue)
     }
 }

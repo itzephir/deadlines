@@ -4,5 +4,5 @@ data class ThreadPermissions(
     val update: Boolean,
     val delete: Boolean,
     val manageAssignees: Boolean,
-    val createDeadlines: Boolean,
+    val createEvents: Boolean,
 )

@@ -16,7 +16,7 @@ class IntegrationResponse:
 class ScopeType(StrEnum):
     ORGANIZATION = "org"
     THREAD = "thr"
-    DEADLINE = "ddl"
+    EVENT = "evt"
 
 
 @dataclass(frozen=True)

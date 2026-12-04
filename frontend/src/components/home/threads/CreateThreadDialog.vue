@@ -27,7 +27,7 @@ const formRef = ref<FormInst | null>(null);
 const defaultInvitationRole = "THR_ASSIGNEE";
 const { create } = useThreadMutations(organizationId);
 const { formModel, formRules, invitationFormModel, validateFormData, handleCreation } = useEntityCreate({
-  scopeType: "thread",
+  entityName: () => t("scopes.thread.name"),
   formRef,
   initialFormModel: { title: "", description: "" },
   isLoading: create.isLoading,
@@ -39,7 +39,7 @@ const { formModel, formRules, invitationFormModel, validateFormData, handleCreat
 </script>
 
 <template>
-  <EntityCreationDialogLayout scope-type="thread">
+  <EntityCreationDialogLayout scope-type="thread" :entity-name="t('scopes.thread.name')">
     <Step :title="t('scopes.common.form-sections.details')" :value="1" v-slot="{ nextStep }">
       <n-form ref="formRef" :model="formModel" :rules="formRules">
         <n-form-item :label="t('scopes.common.form-labels.title')" path="title">

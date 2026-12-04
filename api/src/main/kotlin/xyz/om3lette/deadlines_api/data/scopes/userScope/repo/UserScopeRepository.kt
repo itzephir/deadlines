@@ -96,7 +96,7 @@ interface UserScopeRepository : JpaRepository<UserScope, UserScopeId> {
                 OR (us.scopeType = 'THR' AND us.scopeId IN (
                     SELECT t.id FROM Thread t WHERE t.organization.id = :organizationId
                 ))
-                OR (us.scopeType = 'DDL' AND us.scopeId IN (
+                OR (us.scopeType = 'EVT' AND us.scopeId IN (
                     SELECT d.id FROM Event d WHERE d.thread.organization.id = :organizationId
                 ))
             )
@@ -105,10 +105,10 @@ interface UserScopeRepository : JpaRepository<UserScope, UserScopeId> {
 
     @Query("""
         SELECT COUNT(us) FROM UserScope us
-        WHERE us.scopeId = :deadlineId
+        WHERE us.scopeId = :eventId
             AND us.scopeType = :scopeType
     """)
-    fun countDeadlineAssignees(deadlineId: Long, scopeType: ScopeType = ScopeType.DEADLINE): Long
+    fun countEventAssignees(eventId: Long, scopeType: ScopeType = ScopeType.EVENT): Long
 
     @Modifying
     @Transactional
@@ -119,7 +119,7 @@ interface UserScopeRepository : JpaRepository<UserScope, UserScopeId> {
                 AND (
                     (us.scopeType = 'ORG' AND us.scopeId = :orgId)
                     OR (us.scopeType = 'THR' AND us.scopeId = :thrId)
-                    OR (us.scopeType = 'DDL' AND us.scopeId = :ddlId)
+                    OR (us.scopeType = 'EVT' AND us.scopeId = :evtId)
                 )
         """
     )
@@ -127,7 +127,7 @@ interface UserScopeRepository : JpaRepository<UserScope, UserScopeId> {
         userId: Long,
         orgId: Long?,
         thrId: Long?,
-        ddlId: Long?,
+        evtId: Long?,
     ): Int
 
     @Modifying
@@ -141,7 +141,7 @@ interface UserScopeRepository : JpaRepository<UserScope, UserScopeId> {
                     OR (us.scopeType = 'THR' AND us.scopeId IN (
                         SELECT t.id FROM Thread t WHERE t.organization.id = :orgId
                     ))
-                    OR (us.scopeType = 'DDL' AND us.scopeId IN (
+                    OR (us.scopeType = 'EVT' AND us.scopeId IN (
                         SELECT d.id FROM Event d WHERE d.thread.organization.id = :orgId
                     ))
                 )
@@ -156,11 +156,11 @@ interface UserScopeRepository : JpaRepository<UserScope, UserScopeId> {
             AND (
                 (us.scopeType = 'ORG' AND us.scopeId = :orgId)
                 OR (us.scopeType = 'THR' AND us.scopeId = :thrId)
-                OR (us.scopeType = 'DDL' AND us.scopeId = :ddlId)
+                OR (us.scopeType = 'EVT' AND us.scopeId = :evtId)
             )
         """
     )
-    fun findUserRolesInScope(userId: Long, orgId: Long?, thrId: Long?, ddlId: Long?): List<ScopeRoleDTO>
+    fun findUserRolesInScope(userId: Long, orgId: Long?, thrId: Long?, evtId: Long?): List<ScopeRoleDTO>
 
     @Query(
         """
@@ -169,11 +169,11 @@ interface UserScopeRepository : JpaRepository<UserScope, UserScopeId> {
             AND (
                 (us.scopeType = 'ORG' AND us.scopeId IN :orgIds)
                 OR (us.scopeType = 'THR' AND us.scopeId IN :thrIds)
-                OR (us.scopeType = 'DDL' AND us.scopeId IN :ddlIds)
+                OR (us.scopeType = 'EVT' AND us.scopeId IN :evtIds)
             )
         """
     )
-    fun findUserRolesInScopes(userId: Long, orgIds: List<Long>, thrIds: List<Long>, ddlIds: List<Long>): List<ScopeRoleDTO>
+    fun findUserRolesInScopes(userId: Long, orgIds: List<Long>, thrIds: List<Long>, evtIds: List<Long>): List<ScopeRoleDTO>
 
     @Query("""
         SELECT us.user._username

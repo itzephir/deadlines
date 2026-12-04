@@ -6,7 +6,7 @@ import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import xyz.om3lette.deadlines_api.data.common.constraints.DatabaseConstraint
-import xyz.om3lette.deadlines_api.configs.properties.DeadlinesProperties
+import xyz.om3lette.deadlines_api.configs.properties.EventsProperties
 import xyz.om3lette.deadlines_api.data.common.response.PaginationResponse
 import xyz.om3lette.deadlines_api.data.permissions.dto.EventScope
 import xyz.om3lette.deadlines_api.data.permissions.dto.ThreadScope
@@ -40,7 +40,7 @@ import java.time.temporal.ChronoUnit
 
 @Service
 class EventService(
-    private val deadlinesProperties: DeadlinesProperties,
+    private val eventsProperties: EventsProperties,
     private val userScopeRepository: UserScopeRepository,
     private val threadRepository: ThreadRepository,
     private val eventRepository: EventRepository,
@@ -59,14 +59,14 @@ class EventService(
         kind: EventKind = EventKind.DEADLINE
     ): EventCreatedResponse {
         val now = Instant.now()
-        val minExpirationTime = now.plus(deadlinesProperties.minExpiryMinutes, ChronoUnit.MINUTES)
+        val minExpirationTime = now.plus(eventsProperties.minExpiryMinutes, ChronoUnit.MINUTES)
         if (due.isBefore(minExpirationTime)) {
             throw StatusCodeException(
                 statusCode = 400,
-                code = ErrorCode.DDL_INVALID_TIMESTAMP,
+                code = ErrorCode.EVENT_INVALID_TIMESTAMP,
                 params = EventResponseParams.invalidDueTimestamp(
                     due,
-                    deadlinesProperties.minExpiryMinutes,
+                    eventsProperties.minExpiryMinutes,
                     now
                 )
             )
@@ -74,11 +74,11 @@ class EventService(
         val thread = threadRepository.findByIdOr404(threadId, ErrorCode.THR_NOT_FOUND)
 
         requirePermission(
-            permissionService.canCreateDeadline(issuer, thread)
+            permissionService.canCreateEvent(issuer, thread)
         )
 
         val creationTimestamp = Instant.now()
-        val deadline = eventRepository.save(
+        val event = eventRepository.save(
             Event(
                 id = 0,
                 thread = thread,
@@ -90,11 +90,11 @@ class EventService(
             )
         )
 
-        val assigneeMap = assignees.filterByScope(ScopeType.DEADLINE).associateBy { it.username.lowercase() }
-        if (assigneeMap.size > deadlinesProperties.maxAssignees) {
-            throw StatusCodeException(409, ErrorCode.DDL_ASSIGNEE_LIMIT_EXCEEDED)
+        val assigneeMap = assignees.filterByScope(ScopeType.EVENT).associateBy { it.username.lowercase() }
+        if (assigneeMap.size > eventsProperties.maxAssignees) {
+            throw StatusCodeException(409, ErrorCode.EVENT_ASSIGNEE_LIMIT_EXCEEDED)
         }
-        val deadlineAssigneeScopes: MutableList<UserScope> = mutableListOf()
+        val eventAssigneeScopes: MutableList<UserScope> = mutableListOf()
         userScopeRepository.findByScopeTypeScopeIdInAndUsernameInIgnoreCase(
             thread.organization.id,
             ScopeType.ORGANIZATION,
@@ -103,66 +103,66 @@ class EventService(
             .groupBy { it.user.id }.values
             .map { scopes -> scopes.maxBy { it.role.rank } }
             .forEach { userScope ->
-                deadlineAssigneeScopes.add(
+                eventAssigneeScopes.add(
                     UserScope(
                         userScope.user,
-                        ScopeType.DEADLINE,
-                        deadline.id,
+                        ScopeType.EVENT,
+                        event.id,
                         assigneeMap[userScope.user.username.lowercase()]!!.role,
                         creationTimestamp
                     )
                 )
             }
 
-        userScopeRepository.saveAll(deadlineAssigneeScopes)
-        eventReminderPlannerService.createNotifications(deadline, now)
+        userScopeRepository.saveAll(eventAssigneeScopes)
+        eventReminderPlannerService.createNotifications(event, now)
 
         return EventCreatedResponse(
-            deadlineId = deadline.id,
-            assignees = deadlineAssigneeScopes.size,
+            eventId = event.id,
+            assignees = eventAssigneeScopes.size,
             globalRole = permissionService.getMaxRole(listOf(
-                PermissionContext.PermissionKey(ScopeType.DEADLINE, deadline.id),
+                PermissionContext.PermissionKey(ScopeType.EVENT, event.id),
                 PermissionContext.PermissionKey(ScopeType.THREAD, thread.id),
                 PermissionContext.PermissionKey(ScopeType.ORGANIZATION, thread.organization.id)
             ))
         )
     }
 
-    fun deleteEvent(issuer: User, deadlineId: Long) {
-        val deadline = eventRepository.findByIdOr404(deadlineId, ErrorCode.DDL_NOT_FOUND)
+    fun deleteEvent(issuer: User, eventId: Long) {
+        val event = eventRepository.findByIdOr404(eventId, ErrorCode.EVENT_NOT_FOUND)
 
         requirePermission(
-            permissionService.canDelete(issuer, EventScope(deadline))
+            permissionService.canDelete(issuer, EventScope(event))
         )
 
-        eventRepository.delete(deadline)
+        eventRepository.delete(event)
     }
 
-    fun addAssignee(issuer: User, deadlineId: Long, username: String, role: ScopeRole) {
-        if (!role.canBeAssignedInScope(ScopeType.DEADLINE)) {
+    fun addAssignee(issuer: User, eventId: Long, username: String, role: ScopeRole) {
+        if (!role.canBeAssignedInScope(ScopeType.EVENT)) {
             throw StatusCodeException(400, ErrorCode.INVITATION_INVALID_ROLE)
         }
         if (username.equals(issuer.username, ignoreCase = true)) {
             throw StatusCodeException(400, ErrorCode.INVITATION_SELF_INVITE)
         }
 
-        val deadline = eventRepository.findByIdOr404(deadlineId, ErrorCode.DDL_NOT_FOUND)
+        val event = eventRepository.findByIdOr404(eventId, ErrorCode.EVENT_NOT_FOUND)
         val newAssignee = userScopeRepository.findByScopeTypeAndScopeIdAndUsernameIgnoreCase(
-            username, ScopeType.ORGANIZATION, deadline.thread.organization.id
+            username, ScopeType.ORGANIZATION, event.thread.organization.id
         ).orElseThrow{ StatusCodeException(400, ErrorCode.INVITATION_NOT_ORG_MEMBER) }
         requirePermission(
-            permissionService.canAddAssignees(issuer, EventScope(deadline))
+            permissionService.canAddAssignees(issuer, EventScope(event))
         )
-        if (userScopeRepository.countDeadlineAssignees(deadline.id) >= deadlinesProperties.maxAssignees) {
-            throw StatusCodeException(409, ErrorCode.DDL_ASSIGNEE_LIMIT_EXCEEDED)
+        if (userScopeRepository.countEventAssignees(event.id) >= eventsProperties.maxAssignees) {
+            throw StatusCodeException(409, ErrorCode.EVENT_ASSIGNEE_LIMIT_EXCEEDED)
         }
 
         try {
             userScopeRepository.saveAndFlush(
                 UserScope(
                     newAssignee.user,
-                    ScopeType.DEADLINE,
-                    deadline.id,
+                    ScopeType.EVENT,
+                    event.id,
                     role,
                     Instant.now()
                 )
@@ -174,73 +174,73 @@ class EventService(
     }
 
     @Transactional
-    fun removeAssignee(issuer: User, deadlineId: Long, assigneeUsername: String) {
+    fun removeAssignee(issuer: User, eventId: Long, assigneeUsername: String) {
         if (assigneeUsername.equals(issuer.username, ignoreCase = true)) {
             throw StatusCodeException(400, ErrorCode.ACTION_SELF_REMOVAL)
         }
 
         val permissionDTO = userScopeRepository.findRoleAndUserIdByUsernameLowerAndScopeIdAndScopeType(
-            assigneeUsername.lowercase(), deadlineId, ScopeType.DEADLINE
+            assigneeUsername.lowercase(), eventId, ScopeType.EVENT
         ) ?: throw StatusCodeException(404, ErrorCode.MEMBER_NOT_FOUND)
         val permissionScope = EventScope(
-            eventRepository.findByIdOr404(deadlineId, ErrorCode.DDL_NOT_FOUND)
+            eventRepository.findByIdOr404(eventId, ErrorCode.EVENT_NOT_FOUND)
         )
         requirePermission(
             permissionService.canRemoveAssignee(issuer, permissionScope, permissionDTO.role)
         )
 
-        userScopeRepository.deleteByUserIdAndScopeId(permissionDTO.userId, null, null, deadlineId)
+        userScopeRepository.deleteByUserIdAndScopeId(permissionDTO.userId, null, null, eventId)
     }
 
-    fun getEvent(issuer: User?, deadlineId: Long): EventResponseWithRole {
-        val deadline = eventRepository.findByIdOr404(deadlineId, ErrorCode.DDL_NOT_FOUND)
+    fun getEvent(issuer: User?, eventId: Long): EventResponseWithRole {
+        val event = eventRepository.findByIdOr404(eventId, ErrorCode.EVENT_NOT_FOUND)
 
         requirePermission(
-            permissionService.hasAccess(issuer, EventScope(deadline))
+            permissionService.hasAccess(issuer, EventScope(event))
         )
 
-        val stats = prepareEventResponseData(listOf(deadline))
-        return mapEventToFullResponse(issuer, deadline, stats)
+        val stats = prepareEventResponseData(listOf(event))
+        return mapEventToFullResponse(issuer, event, stats)
     }
 
-    private fun prepareEventResponseData(deadlines: List<Event>, user: User? = null): Map<Long, EventStatsDTO> {
-        val deadlineIds = mutableSetOf<Long>()
+    private fun prepareEventResponseData(events: List<Event>, user: User? = null): Map<Long, EventStatsDTO> {
+        val eventIds = mutableSetOf<Long>()
         val threadIds = mutableSetOf<Long>()
         val organizationIds = mutableSetOf<Long>()
 
-        for (deadline in deadlines) {
-            deadlineIds.add(deadline.id)
-            threadIds.add(deadline.thread.id)
-            organizationIds.add(deadline.thread.organization.id)
+        for (event in events) {
+            eventIds.add(event.id)
+            threadIds.add(event.thread.id)
+            organizationIds.add(event.thread.organization.id)
         }
 
-        val deadlineIdsList = deadlineIds.toList()
+        val eventIdsList = eventIds.toList()
         if (user != null) {
             permissionService.prefetchUserRoles(
                 user,
                 orgIds = organizationIds.toList(),
                 thrIds = threadIds.toList(),
-                ddlIds = deadlineIdsList
+                evtIds = eventIdsList
             )
         }
 
-        return eventRepository.getEventStats(deadlineIdsList)
+        return eventRepository.getEventStats(eventIdsList)
             .associateBy { it.eventId }
     }
 
-    private fun mapEventToFullResponse(user: User?, deadline: Event, stats: Map<Long, EventStatsDTO>) =
-        deadline.toResponse(stats[deadline.id]!!, permissionService.buildDeadlinePermissions(user, deadline)).withRole(
-            user?.let { permissionService.getRole(deadline.id, ScopeType.DEADLINE) },
+    private fun mapEventToFullResponse(user: User?, event: Event, stats: Map<Long, EventStatsDTO>) =
+        event.toResponse(stats[event.id]!!, permissionService.buildEventPermissions(user, event)).withRole(
+            user?.let { permissionService.getRole(event.id, ScopeType.EVENT) },
             user?.let {
                 permissionService.getMaxRole(
                     listOf(
-                        PermissionContext.PermissionKey(ScopeType.DEADLINE, deadline.id),
-                        PermissionContext.PermissionKey(ScopeType.THREAD, deadline.thread.id),
-                        PermissionContext.PermissionKey(ScopeType.ORGANIZATION, deadline.thread.organization.id)
+                        PermissionContext.PermissionKey(ScopeType.EVENT, event.id),
+                        PermissionContext.PermissionKey(ScopeType.THREAD, event.thread.id),
+                        PermissionContext.PermissionKey(ScopeType.ORGANIZATION, event.thread.organization.id)
                     )
                 ).takeIf {
                     // The goal is to not return a "read only" role
-                    maxRole -> maxRole.isHigherThan(ScopeRole.DDL_ASSIGNEE)
+                    maxRole -> maxRole.isHigherThan(ScopeRole.EVT_ASSIGNEE)
                 }
             }
         )
@@ -250,13 +250,13 @@ class EventService(
         pageNumber: Int,
         pageSize: Int
     ): PaginationResponse<EventResponseWithRole> {
-        val userDeadlines = eventRepository.findAllByUser(
+        val userEvents = eventRepository.findAllByUser(
             issuer.id, PageRequest.of(pageNumber, pageSize)
         )
 
-        val stats = prepareEventResponseData(userDeadlines.toList(), issuer)
+        val stats = prepareEventResponseData(userEvents.toList(), issuer)
         return PaginationResponse.fromPage(
-            userDeadlines.map {
+            userEvents.map {
                 mapEventToFullResponse(issuer, it, stats)
             }
         )
@@ -274,12 +274,12 @@ class EventService(
             permissionService.hasAccess(issuer, ThreadScope(thread))
         )
 
-        val threadDeadlines = eventRepository.findAllByThread(
+        val threadEvents = eventRepository.findAllByThread(
             thread, PageRequest.of(pageNumber, pageSize)
         )
-        val stats = prepareEventResponseData(threadDeadlines.toList(), issuer)
+        val stats = prepareEventResponseData(threadEvents.toList(), issuer)
         return PaginationResponse.fromPage(
-            threadDeadlines.map {
+            threadEvents.map {
                 mapEventToFullResponse(issuer, it, stats)
             }
         )
@@ -288,7 +288,7 @@ class EventService(
     @Transactional
     fun patchEvent(
         issuer: User,
-        deadlineId: Long,
+        eventId: Long,
         title: String?,
         description: String?,
         isCompleted: Boolean?,
@@ -301,59 +301,56 @@ class EventService(
             return
         }
 
-        val deadline = eventRepository.findByIdOr404(deadlineId, ErrorCode.DDL_NOT_FOUND)
+        val event = eventRepository.findByIdOr404(eventId, ErrorCode.EVENT_NOT_FOUND)
         requirePermission(
-            permissionService.canUpdate(issuer, EventScope(deadline))
+            permissionService.canUpdate(issuer, EventScope(event))
         )
-        if (deadline.kind == EventKind.ALERT && isCompleted == true) {
-            throw StatusCodeException(400, ErrorCode.DDL_ALERT_COMPLETION_NOT_ALLOWED)
-        }
-        val wasCompleted = deadline.isCompleted
-        val oldDue = deadline.due
+        val wasCompleted = event.isCompleted
+        val oldDue = event.due
 
         if (due != null) {
             val now = Instant.now()
             if (due.isBefore(now)) {
                 throw StatusCodeException(
                     400,
-                    ErrorCode.DDL_INVALID_TIMESTAMP,
+                    ErrorCode.EVENT_INVALID_TIMESTAMP,
                     params = EventResponseParams.invalidDueTimestamp(
                         due,
-                        deadlinesProperties.minExpiryMinutes,
+                        eventsProperties.minExpiryMinutes,
                         now
                     )
                 )
             }
-            deadline.due = due
+            event.due = due
         }
 
-        if (title != null) deadline.title = title
-        if (description != null) deadline.description = description
-        if (isCompleted != null) deadline.isCompleted = isCompleted
+        if (title != null) event.title = title
+        if (description != null) event.description = description
+        if (isCompleted != null) event.isCompleted = isCompleted
 
-        // This by design will not create notifications if due date of a completed deadline is moved further (!)
+        // This by design will not create notifications if due date of a completed event is moved further (!)
         when {
-            !wasCompleted && isCompleted == true -> eventReminderPlannerService.deleteNotifications(deadline)
-            wasCompleted && isCompleted == false -> eventReminderPlannerService.reconcileNotifications(deadline)
-            due != null && !deadline.isCompleted -> eventReminderPlannerService.reconcileNotifications(deadline)
+            !wasCompleted && isCompleted == true -> eventReminderPlannerService.deleteNotifications(event)
+            wasCompleted && isCompleted == false -> eventReminderPlannerService.reconcileNotifications(event)
+            due != null && !event.isCompleted -> eventReminderPlannerService.reconcileNotifications(event)
         }
 
-        eventRepository.save(deadline)
-        if (!deadline.isCompleted && oldDue != deadline.due) {
-            notificationService.notifyDeadlineDueChanged(deadline.id, oldDue, deadline.due)
+        eventRepository.save(event)
+        if (!event.isCompleted && oldDue != event.due) {
+            notificationService.notifyEventDueChanged(event.id, oldDue, event.due)
         }
     }
 
     fun getEventAssignees(
         issuer: User?,
-        deadlineId: Long,
+        eventId: Long,
         pageNumber: Int,
         pageSize: Int
     ): PaginationResponse<UserScopeResponse> {
-        val deadline = eventRepository.findByIdOr404(deadlineId, ErrorCode.DDL_NOT_FOUND)
+        val event = eventRepository.findByIdOr404(eventId, ErrorCode.EVENT_NOT_FOUND)
 
         requirePermission(
-            permissionService.hasAccess(issuer, EventScope(deadline))
+            permissionService.hasAccess(issuer, EventScope(event))
         )
 
         val pageRequest = PageRequest.of(
@@ -361,7 +358,7 @@ class EventService(
             Sort.by("role").descending().and(Sort.by("assignedAt", "user.id"))
         )
         return userScopeRepository.findAllByScopeIdAndScopeType(
-            deadlineId, ScopeType.DEADLINE, pageRequest
+            eventId, ScopeType.EVENT, pageRequest
         ).toPaginationResponse { it.toResponse() }
     }
 }

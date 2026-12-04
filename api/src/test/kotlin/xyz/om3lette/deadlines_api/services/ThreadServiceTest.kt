@@ -94,7 +94,7 @@ class ThreadServiceTest {
         every { permissionService.hasAccess(dummyUserBob, orgScope()) } returns true
         every { permissionService.hasAccess(dummyUserBob, thrScope()) } returns true
         every { permissionService.buildThreadPermissions(dummyUserBob, thread) } returns ThreadPermissions(
-            true, delete = true, manageAssignees = true, createDeadlines = true
+            true, delete = true, manageAssignees = true, createEvents = true
         )
         every { permissionService.prefetchUserRoles(any(), any(), any(), any()) } returns Unit
 
@@ -246,7 +246,7 @@ class ThreadServiceTest {
                     dummyUserBob,
                     thread.id,
                     dummyUserAlice.username,
-                    ScopeRole.DDL_ASSIGNEE
+                    ScopeRole.EVT_ASSIGNEE
                 )
             }
 
@@ -508,7 +508,7 @@ class ThreadServiceTest {
                 update = false,
                 delete = false,
                 manageAssignees = false,
-                createDeadlines = false
+                createEvents = false
             )
 
             val result = threadService.getThreadsByOrganization(null, organization.id, 0, 5)

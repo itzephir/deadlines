@@ -19,7 +19,7 @@ import org.springframework.data.domain.Sort
 import xyz.om3lette.deadlines_api.DomainObjectBuilder
 import xyz.om3lette.deadlines_api.db.constraintViolation
 import xyz.om3lette.deadlines_api.data.common.constraints.DatabaseConstraint
-import xyz.om3lette.deadlines_api.configs.properties.DeadlinesProperties
+import xyz.om3lette.deadlines_api.configs.properties.EventsProperties
 import xyz.om3lette.deadlines_api.data.permissions.dto.EventScope
 import xyz.om3lette.deadlines_api.data.permissions.dto.ThreadScope
 import xyz.om3lette.deadlines_api.data.scopes.event.dto.EventPermissions
@@ -55,7 +55,7 @@ class EventServiceTest {
     private val permissionService: PermissionService = mockk()
     private val notificationService: NotificationService = mockk()
     private val eventService = EventService(
-        DeadlinesProperties(maxAssignees = maxAssignees),
+        EventsProperties(maxAssignees = maxAssignees),
         userScopeRepository,
         threadRepository,
         eventRepository,
@@ -68,10 +68,10 @@ class EventServiceTest {
     private lateinit var assignee: User
     private lateinit var organization: Organization
     private lateinit var thread: Thread
-    private lateinit var deadline: Event
+    private lateinit var event: Event
     private lateinit var organizationMembership: UserScope
 
-    private fun deadlineScope() = EventScope(deadline)
+    private fun eventScope() = EventScope(event)
 
     @BeforeEach
     fun commonHappyStubs() {
@@ -79,7 +79,7 @@ class EventServiceTest {
         assignee = DomainObjectBuilder.userAlice()
         organization = DomainObjectBuilder.organization()
         thread = DomainObjectBuilder.thread(organization)
-        deadline = DomainObjectBuilder.deadline(thread)
+        event = DomainObjectBuilder.event(thread)
         organizationMembership = DomainObjectBuilder.userScope(
             user = assignee,
             scopeType = ScopeType.ORGANIZATION,
@@ -87,7 +87,7 @@ class EventServiceTest {
             role = ScopeRole.ORG_MEMBER
         )
 
-        every { eventRepository.findById(deadline.id) } returns Optional.of(deadline)
+        every { eventRepository.findById(event.id) } returns Optional.of(event)
     }
 
     @Nested
@@ -97,7 +97,7 @@ class EventServiceTest {
         @BeforeEach
         fun stubs() {
             every { threadRepository.findById(thread.id) } returns Optional.of(thread)
-            every { permissionService.canCreateDeadline(issuer, thread) } returns true
+            every { permissionService.canCreateEvent(issuer, thread) } returns true
             every { eventRepository.save(capture(saved)) } answers { firstArg<Event>().copy(id = 100) }
             every { userScopeRepository.findByScopeTypeScopeIdInAndUsernameInIgnoreCase(any(), any(), any()) } returns emptyList()
             every { userScopeRepository.saveAll(any<List<UserScope>>()) } answers { firstArg() }
@@ -112,11 +112,11 @@ class EventServiceTest {
 
             assertEquals(EventKind.ALERT, saved.captured.kind)
             assertEquals(false, saved.captured.isCompleted)
-            verify { eventReminderPlannerService.createNotifications(match { it.kind == EventKind.ALERT && it.due == due }, any()) }
+            verify(exactly = 1) { eventReminderPlannerService.createNotifications(match { it.kind == EventKind.ALERT && it.due == due }, any()) }
         }
 
         @Test
-        fun `creation defaults to deadline for existing clients`() {
+        fun `creation defaults to event for existing clients`() {
             eventService.createEvent(issuer, thread.id, "Task", null, Instant.now().plusSeconds(86400), UsernameRolePairList(emptyList()))
 
             assertEquals(EventKind.DEADLINE, saved.captured.kind)
@@ -136,15 +136,15 @@ class EventServiceTest {
                     organization.id
                 )
             } returns Optional.of(organizationMembership)
-            every { permissionService.canAddAssignees(issuer, deadlineScope()) } returns true
-            every { userScopeRepository.countDeadlineAssignees(deadline.id) } returns 0
+            every { permissionService.canAddAssignees(issuer, eventScope()) } returns true
+            every { userScopeRepository.countEventAssignees(event.id) } returns 0
             every { userScopeRepository.saveAndFlush(capture(savedUserScopeSlot)) } returnsArgument 0
         }
 
         @Test
-        fun `invalid deadline role throws 400`() {
+        fun `invalid event role throws 400`() {
             val error = assertThrows<StatusCodeException> {
-                eventService.addAssignee(issuer, deadline.id, assignee.username, ScopeRole.THR_ASSIGNEE)
+                eventService.addAssignee(issuer, event.id, assignee.username, ScopeRole.THR_ASSIGNEE)
             }
 
             assertAll(
@@ -157,7 +157,7 @@ class EventServiceTest {
         @Test
         fun `assigning issuer throws 400`() {
             val error = assertThrows<StatusCodeException> {
-                eventService.addAssignee(issuer, deadline.id, issuer.username.uppercase(), ScopeRole.DDL_ASSIGNEE)
+                eventService.addAssignee(issuer, event.id, issuer.username.uppercase(), ScopeRole.EVT_ASSIGNEE)
             }
 
             assertAll(
@@ -168,16 +168,16 @@ class EventServiceTest {
         }
 
         @Test
-        fun `missing deadline throws 404`() {
-            every { eventRepository.findById(deadline.id) } returns Optional.empty()
+        fun `missing event throws 404`() {
+            every { eventRepository.findById(event.id) } returns Optional.empty()
 
             val error = assertThrows<StatusCodeException> {
-                eventService.addAssignee(issuer, deadline.id, assignee.username, ScopeRole.DDL_ASSIGNEE)
+                eventService.addAssignee(issuer, event.id, assignee.username, ScopeRole.EVT_ASSIGNEE)
             }
 
             assertAll(
                 { assertEquals(404, error.statusCode) },
-                { assertEquals(ErrorCode.DDL_NOT_FOUND, error.code) },
+                { assertEquals(ErrorCode.EVENT_NOT_FOUND, error.code) },
                 { verify(exactly = 0) { userScopeRepository.saveAndFlush(any()) } }
             )
         }
@@ -193,7 +193,7 @@ class EventServiceTest {
             } returns Optional.empty()
 
             val error = assertThrows<StatusCodeException> {
-                eventService.addAssignee(issuer, deadline.id, assignee.username, ScopeRole.DDL_ASSIGNEE)
+                eventService.addAssignee(issuer, event.id, assignee.username, ScopeRole.EVT_ASSIGNEE)
             }
 
             assertAll(
@@ -205,10 +205,10 @@ class EventServiceTest {
 
         @Test
         fun `insufficient permissions throws 403`() {
-            every { permissionService.canAddAssignees(issuer, deadlineScope()) } returns false
+            every { permissionService.canAddAssignees(issuer, eventScope()) } returns false
 
             val error = assertThrows<StatusCodeException> {
-                eventService.addAssignee(issuer, deadline.id, assignee.username, ScopeRole.DDL_ASSIGNEE)
+                eventService.addAssignee(issuer, event.id, assignee.username, ScopeRole.EVT_ASSIGNEE)
             }
 
             assertAll(
@@ -220,15 +220,15 @@ class EventServiceTest {
 
         @Test
         fun `assignee limit reached throws 409`() {
-            every { userScopeRepository.countDeadlineAssignees(deadline.id) } returns maxAssignees
+            every { userScopeRepository.countEventAssignees(event.id) } returns maxAssignees
 
             val error = assertThrows<StatusCodeException> {
-                eventService.addAssignee(issuer, deadline.id, assignee.username, ScopeRole.DDL_ASSIGNEE)
+                eventService.addAssignee(issuer, event.id, assignee.username, ScopeRole.EVT_ASSIGNEE)
             }
 
             assertAll(
                 { assertEquals(409, error.statusCode) },
-                { assertEquals(ErrorCode.DDL_ASSIGNEE_LIMIT_EXCEEDED, error.code) },
+                { assertEquals(ErrorCode.EVENT_ASSIGNEE_LIMIT_EXCEEDED, error.code) },
                 { verify(exactly = 0) { userScopeRepository.saveAndFlush(any()) } }
             )
         }
@@ -239,7 +239,7 @@ class EventServiceTest {
                 constraintViolation(DatabaseConstraint.PK_USER_SCOPES)
 
             val error = assertThrows<StatusCodeException> {
-                eventService.addAssignee(issuer, deadline.id, assignee.username, ScopeRole.DDL_ASSIGNEE)
+                eventService.addAssignee(issuer, event.id, assignee.username, ScopeRole.EVT_ASSIGNEE)
             }
 
             assertAll(
@@ -249,15 +249,15 @@ class EventServiceTest {
         }
 
         @Test
-        fun `happy path saves deadline assignee scope`() {
-            eventService.addAssignee(issuer, deadline.id, assignee.username, ScopeRole.DDL_ASSIGNEE)
+        fun `happy path saves event assignee scope`() {
+            eventService.addAssignee(issuer, event.id, assignee.username, ScopeRole.EVT_ASSIGNEE)
 
             assertAll(
                 { assertTrue(savedUserScopeSlot.isCaptured) },
                 { assertEquals(assignee, savedUserScopeSlot.captured.user) },
-                { assertEquals(ScopeType.DEADLINE, savedUserScopeSlot.captured.scopeType) },
-                { assertEquals(deadline.id, savedUserScopeSlot.captured.scopeId) },
-                { assertEquals(ScopeRole.DDL_ASSIGNEE, savedUserScopeSlot.captured.role) }
+                { assertEquals(ScopeType.EVENT, savedUserScopeSlot.captured.scopeType) },
+                { assertEquals(event.id, savedUserScopeSlot.captured.scopeId) },
+                { assertEquals(ScopeRole.EVT_ASSIGNEE, savedUserScopeSlot.captured.role) }
             )
         }
     }
@@ -265,14 +265,14 @@ class EventServiceTest {
     @Nested
     inner class AnonymousReads {
         @Test
-        fun `thread deadlines do not resolve user roles for anonymous access`() {
+        fun `thread events do not resolve user roles for anonymous access`() {
             every { threadRepository.findById(thread.id) } returns Optional.of(thread)
             every { permissionService.hasAccess(null, ThreadScope(thread)) } returns true
-            every { eventRepository.findAllByThread(thread, any()) } returns PageImpl(listOf(deadline))
-            every { eventRepository.getEventStats(listOf(deadline.id)) } returns listOf(
-                EventStatsDTO(deadline.id, assignees = 0, attachments = 0)
+            every { eventRepository.findAllByThread(thread, any()) } returns PageImpl(listOf(event))
+            every { eventRepository.getEventStats(listOf(event.id)) } returns listOf(
+                EventStatsDTO(event.id, assignees = 0, attachments = 0)
             )
-            every { permissionService.buildDeadlinePermissions(null, deadline) } returns EventPermissions(
+            every { permissionService.buildEventPermissions(null, event) } returns EventPermissions(
                 update = false,
                 delete = false,
                 manageAssignees = false,
@@ -291,162 +291,161 @@ class EventServiceTest {
         }
 
         @Test
-        fun `anonymous deadline assignees use scope access check`() {
-            every { permissionService.hasAccess(null, deadlineScope()) } returns true
-            every { userScopeRepository.findAllByScopeIdAndScopeType(deadline.id, ScopeType.DEADLINE, any()) } returns PageImpl(emptyList())
+        fun `anonymous event assignees use scope access check`() {
+            every { permissionService.hasAccess(null, eventScope()) } returns true
+            every { userScopeRepository.findAllByScopeIdAndScopeType(event.id, ScopeType.EVENT, any()) } returns PageImpl(emptyList())
 
-            eventService.getEventAssignees(null, deadline.id, 0, 2)
+            eventService.getEventAssignees(null, event.id, 0, 2)
 
-            verify(exactly = 1) { permissionService.hasAccess(null, deadlineScope()) }
-            verify(exactly = 1) { userScopeRepository.findAllByScopeIdAndScopeType(deadline.id, ScopeType.DEADLINE, any()) }
+            verify(exactly = 1) { permissionService.hasAccess(null, eventScope()) }
+            verify(exactly = 1) { userScopeRepository.findAllByScopeIdAndScopeType(event.id, ScopeType.EVENT, any()) }
         }
     }
 
     @Nested
-    inner class PatchDeadline {
+    inner class PatchEvent {
         @BeforeEach
         fun commonHappyStubs() {
             every { permissionService.canUpdate(issuer, any()) } returns true
             every { eventRepository.save(any()) } returnsArgument 0
             every { eventReminderPlannerService.deleteNotifications(any()) } just Runs
             every { eventReminderPlannerService.reconcileNotifications(any(), any()) } just Runs
-            every { notificationService.notifyDeadlineDueChanged(deadline.id, any(), any()) } just Runs
+            every { notificationService.notifyEventDueChanged(event.id, any(), any()) } just Runs
         }
 
         @Test
-        fun `alerts cannot be completed and reminders are preserved`() {
-            deadline = deadline.copy(kind = EventKind.ALERT)
-            every { eventRepository.findById(deadline.id) } returns Optional.of(deadline)
+        fun `closing and reopening alerts reconciles reminders exactly once`() {
+            event = event.copy(kind = EventKind.ALERT)
+            every { eventRepository.findById(event.id) } returns Optional.of(event)
 
-            val error = assertThrows<StatusCodeException> {
-                eventService.patchEvent(issuer, deadline.id, null, null, true, null)
-            }
+            eventService.patchEvent(issuer, event.id, null, null, true, null)
+            assertEquals(true, event.isCompleted)
+            verify(exactly = 1) { eventReminderPlannerService.deleteNotifications(event) }
 
-            assertEquals(400, error.statusCode)
-            assertEquals(ErrorCode.DDL_ALERT_COMPLETION_NOT_ALLOWED, error.code)
-            assertEquals(false, deadline.isCompleted)
-            verify(exactly = 0) { eventReminderPlannerService.deleteNotifications(any()) }
-            verify(exactly = 0) { eventRepository.save(any()) }
+            eventService.patchEvent(issuer, event.id, null, null, false, null)
+            assertEquals(false, event.isCompleted)
+            verify(exactly = 1) { eventReminderPlannerService.reconcileNotifications(event, any()) }
+            verify(exactly = 2) { eventRepository.save(event) }
         }
 
         @Test
         fun `moving an alert reschedules reminders and announces the new date`() {
-            deadline = deadline.copy(kind = EventKind.ALERT)
-            every { eventRepository.findById(deadline.id) } returns Optional.of(deadline)
-            val oldDue = deadline.due
+            event = event.copy(kind = EventKind.ALERT)
+            every { eventRepository.findById(event.id) } returns Optional.of(event)
+            val oldDue = event.due
             val newDue = Instant.now().plusSeconds(86400)
 
-            eventService.patchEvent(issuer, deadline.id, null, null, null, newDue)
+            eventService.patchEvent(issuer, event.id, null, null, null, newDue)
 
-            assertEquals(newDue, deadline.due)
-            assertEquals(false, deadline.isCompleted)
-            verify { eventReminderPlannerService.reconcileNotifications(deadline, any()) }
-            verify { notificationService.notifyDeadlineDueChanged(deadline.id, oldDue, newDue) }
+            assertEquals(newDue, event.due)
+            assertEquals(false, event.isCompleted)
+            verify { eventReminderPlannerService.reconcileNotifications(event, any()) }
+            verify { notificationService.notifyEventDueChanged(event.id, oldDue, newDue) }
         }
 
         @Test
-        fun `completing deadline deletes all scheduled notifications`() {
-            eventService.patchEvent(issuer, deadline.id, null, null, true, null)
+        fun `completing event deletes all scheduled notifications`() {
+            eventService.patchEvent(issuer, event.id, null, null, true, null)
 
-            assertTrue(deadline.isCompleted)
-            verify(exactly = 1) { eventReminderPlannerService.deleteNotifications(deadline) }
+            assertTrue(event.isCompleted)
+            verify(exactly = 1) { eventReminderPlannerService.deleteNotifications(event) }
             verify(exactly = 0) { eventReminderPlannerService.reconcileNotifications(any(), any()) }
         }
 
         @Test
-        fun `reopening deadline reschedules notifications`() {
-            deadline.isCompleted = true
+        fun `reopening event reschedules notifications`() {
+            event.isCompleted = true
 
-            eventService.patchEvent(issuer, deadline.id, null, null, false, null)
+            eventService.patchEvent(issuer, event.id, null, null, false, null)
 
-            assertEquals(false, deadline.isCompleted)
-            verify(exactly = 1) { eventReminderPlannerService.reconcileNotifications(deadline, any()) }
+            assertEquals(false, event.isCompleted)
+            verify(exactly = 1) { eventReminderPlannerService.reconcileNotifications(event, any()) }
             verify(exactly = 0) { eventReminderPlannerService.deleteNotifications(any()) }
         }
 
         @Test
-        fun `changing due date on active deadline reschedules notifications`() {
-            val oldDue = deadline.due
+        fun `changing due date on active event reschedules notifications`() {
+            val oldDue = event.due
             val newDue = Instant.now().plusSeconds(60 * 60)
 
-            eventService.patchEvent(issuer, deadline.id, null, null, null, newDue)
+            eventService.patchEvent(issuer, event.id, null, null, null, newDue)
 
-            assertEquals(newDue, deadline.due)
-            verify(exactly = 1) { eventReminderPlannerService.reconcileNotifications(deadline, any()) }
+            assertEquals(newDue, event.due)
+            verify(exactly = 1) { eventReminderPlannerService.reconcileNotifications(event, any()) }
             verify(exactly = 0) { eventReminderPlannerService.deleteNotifications(any()) }
-            verify(exactly = 1) { notificationService.notifyDeadlineDueChanged(deadline.id, oldDue, newDue) }
+            verify(exactly = 1) { notificationService.notifyEventDueChanged(event.id, oldDue, newDue) }
         }
 
         @Test
-        fun `changing due date on completed deadline does not schedule notifications`() {
-            deadline.isCompleted = true
+        fun `changing due date on completed event does not schedule notifications`() {
+            event.isCompleted = true
             val newDue = Instant.now().plusSeconds(60 * 60)
 
-            eventService.patchEvent(issuer, deadline.id, null, null, null, newDue)
+            eventService.patchEvent(issuer, event.id, null, null, null, newDue)
 
-            assertEquals(newDue, deadline.due)
+            assertEquals(newDue, event.due)
             verify(exactly = 0) { eventReminderPlannerService.reconcileNotifications(any(), any()) }
             verify(exactly = 0) { eventReminderPlannerService.deleteNotifications(any()) }
-            verify(exactly = 0) { notificationService.notifyDeadlineDueChanged(any(), any(), any()) }
+            verify(exactly = 0) { notificationService.notifyEventDueChanged(any(), any(), any()) }
         }
 
         @Test
         fun `unchanged due date does not send change notification`() {
-            deadline.due = Instant.now().plusSeconds(60 * 60)
+            event.due = Instant.now().plusSeconds(60 * 60)
 
-            eventService.patchEvent(issuer, deadline.id, null, null, null, deadline.due)
+            eventService.patchEvent(issuer, event.id, null, null, null, event.due)
 
-            verify(exactly = 0) { notificationService.notifyDeadlineDueChanged(any(), any(), any()) }
+            verify(exactly = 0) { notificationService.notifyEventDueChanged(any(), any(), any()) }
         }
 
         @Test
         fun `invalid due date does not send change notification`() {
             assertThrows<StatusCodeException> {
-                eventService.patchEvent(issuer, deadline.id, null, null, null, Instant.EPOCH)
+                eventService.patchEvent(issuer, event.id, null, null, null, Instant.EPOCH)
             }
 
-            verify(exactly = 0) { notificationService.notifyDeadlineDueChanged(any(), any(), any()) }
+            verify(exactly = 0) { notificationService.notifyEventDueChanged(any(), any(), any()) }
         }
 
         @Test
         fun `changing due date while completing only deletes notifications`() {
             val newDue = Instant.now().plusSeconds(60 * 60)
 
-            eventService.patchEvent(issuer, deadline.id, null, null, true, newDue)
+            eventService.patchEvent(issuer, event.id, null, null, true, newDue)
 
             assertAll(
-                { assertEquals(newDue, deadline.due) },
-                { assertTrue(deadline.isCompleted) },
-                { verify(exactly = 1) { eventReminderPlannerService.deleteNotifications(deadline) } },
+                { assertEquals(newDue, event.due) },
+                { assertTrue(event.isCompleted) },
+                { verify(exactly = 1) { eventReminderPlannerService.deleteNotifications(event) } },
                 { verify(exactly = 0) { eventReminderPlannerService.reconcileNotifications(any(), any()) } },
-                { verify(exactly = 0) { notificationService.notifyDeadlineDueChanged(any(), any(), any()) } }
+                { verify(exactly = 0) { notificationService.notifyEventDueChanged(any(), any(), any()) } }
             )
         }
 
         @Test
         fun `changing due date while reopening reschedules once`() {
-            deadline.isCompleted = true
-            val oldDue = deadline.due
+            event.isCompleted = true
+            val oldDue = event.due
             val newDue = Instant.now().plusSeconds(60 * 60)
 
-            eventService.patchEvent(issuer, deadline.id, null, null, false, newDue)
+            eventService.patchEvent(issuer, event.id, null, null, false, newDue)
 
             assertAll(
-                { assertEquals(newDue, deadline.due) },
-                { assertEquals(false, deadline.isCompleted) },
-                { verify(exactly = 1) { eventReminderPlannerService.reconcileNotifications(deadline, any()) } },
+                { assertEquals(newDue, event.due) },
+                { assertEquals(false, event.isCompleted) },
+                { verify(exactly = 1) { eventReminderPlannerService.reconcileNotifications(event, any()) } },
                 { verify(exactly = 0) { eventReminderPlannerService.deleteNotifications(any()) } },
-                { verify(exactly = 1) { notificationService.notifyDeadlineDueChanged(deadline.id, oldDue, newDue) } }
+                { verify(exactly = 1) { notificationService.notifyEventDueChanged(event.id, oldDue, newDue) } }
             )
         }
 
         @Test
-        fun `keeping active deadline incomplete does not duplicate notifications`() {
-            eventService.patchEvent(issuer, deadline.id, null, null, false, null)
+        fun `keeping active event incomplete does not duplicate notifications`() {
+            eventService.patchEvent(issuer, event.id, null, null, false, null)
 
             verify(exactly = 0) { eventReminderPlannerService.reconcileNotifications(any(), any()) }
             verify(exactly = 0) { eventReminderPlannerService.deleteNotifications(any()) }
-            verify(exactly = 0) { notificationService.notifyDeadlineDueChanged(any(), any(), any()) }
+            verify(exactly = 0) { notificationService.notifyEventDueChanged(any(), any(), any()) }
         }
     }
 }

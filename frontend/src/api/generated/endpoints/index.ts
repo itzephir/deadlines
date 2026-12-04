@@ -1,6 +1,6 @@
 export * from "./attachments/attachments.ts";
 export * from "./authentication/authentication.ts";
-export * from "./deadlines/deadlines.ts";
+export * from "./events/events.ts";
 export * from "./integrations/integrations.ts";
 export * from "./invitations/invitations.ts";
 export * from "./metadata/metadata.ts";

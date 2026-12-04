@@ -62,7 +62,7 @@ class RolesService(
                 OrganizationScope(scopeId)
             }
             ScopeType.THREAD -> ThreadScope(threadRepository.findByIdOr404(scopeId, ErrorCode.THR_NOT_FOUND))
-            ScopeType.DEADLINE -> EventScope(eventRepository.findByIdOr404(scopeId, ErrorCode.DDL_NOT_FOUND))
+            ScopeType.EVENT -> EventScope(eventRepository.findByIdOr404(scopeId, ErrorCode.EVENT_NOT_FOUND))
         }
         requirePermission(
             permissionService.canChangeRole(issuer, permissionScope, newRole)

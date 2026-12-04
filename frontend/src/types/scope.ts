@@ -1,1 +1,1 @@
-export type ScopeType = "organization" | "thread" | "deadline";
+export type ScopeType = "organization" | "thread" | "event";

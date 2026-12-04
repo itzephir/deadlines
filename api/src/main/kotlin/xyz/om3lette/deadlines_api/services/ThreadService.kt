@@ -156,8 +156,8 @@ class ThreadService(
             permissionService.canRemoveAssignee(issuer, permissionScope, permissionDTO.role)
         )
 
-        // Do not delete deadline entries. Semantically this operation removes extra privileges in thread scope
-        // If a user was an org member, which is the case as he is a thread assignee, and was assigned to a deadline,
+        // Do not delete event entries. Semantically this operation removes extra privileges in thread scope
+        // If a user was an org member, which is the case as he is a thread assignee, and was assigned to a event,
         // thread role change should not affect it
         userScopeRepository.deleteByUserIdAndScopeId(permissionDTO.userId, null, threadId, null)
     }

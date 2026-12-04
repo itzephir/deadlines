@@ -2,7 +2,7 @@
 import { useQueryCache } from "@pinia/colada";
 import { watch } from "vue";
 import { type LocationQueryValue, useRoute } from "vue-router";
-import { resolveDeadline as resolveDeadlineQuery } from "@/composables/deadlines/useDeadlines";
+import { resolveEvent as resolveEventQuery } from "@/composables/events/useEvents";
 import { resolveOrganization as resolveOrganizationQuery } from "@/composables/organizations/useOrganizations";
 import { useDefaultQueryEnabled } from "@/composables/shared/useDefaultQueryEnabled";
 import { useRequestError } from "@/composables/shared/useRequestError";
@@ -47,15 +47,15 @@ const resolveThread = async (threadId: number) => {
   }
 };
 
-const resolveDeadline = async (deadlineId: number) => {
+const resolveEvent = async (eventId: number) => {
   if (!defaultEnabled()) return null;
 
   try {
-    const deadline = await resolveDeadlineQuery(deadlineId, cache);
-    if (!deadline) return null;
+    const event = await resolveEventQuery(eventId, cache);
+    if (!event) return null;
 
-    const parentScope = await resolveThread(deadline.threadId);
-    return parentScope ? { ...parentScope, deadline } : null;
+    const parentScope = await resolveThread(event.threadId);
+    return parentScope ? { ...parentScope, event } : null;
   } catch (error) {
     displayError(error);
     return null;
@@ -88,17 +88,17 @@ watch(
     switch (route.name) {
       case "Threads":
         resolved = await resolveScopeByRoute(route.query.orgId, resolveOrganization, generation, (organization) => {
-          return { organization, thread: null, deadline: null }
+          return { organization, thread: null, event: null }
         })
         break;
-      case "Deadlines": {
+      case "Events": {
         resolved = await resolveScopeByRoute(route.query.thrId, resolveThread, generation, (scope) => {
-          return { ...scope, deadline: null } as ScopeHierarchy
+          return { ...scope, event: null } as ScopeHierarchy
         })
         break;
       }
-      case "Deadline": {
-        resolved = await resolveScopeByRoute(route.query.ddlId, resolveDeadline, generation, (scope) => {
+      case "Event": {
+        resolved = await resolveScopeByRoute(route.query.evtId, resolveEvent, generation, (scope) => {
           return scope as ScopeHierarchy
         })
         break;

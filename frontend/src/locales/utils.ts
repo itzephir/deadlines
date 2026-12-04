@@ -14,19 +14,24 @@ export const tActionConfirmation = (t: any, action: string) => {
   });
 };
 
-export const tEntityActionConfirmation = (t: any, scope: ScopeType, action: string) => {
-  const entity: string = t(`scopes.${scope}.name`);
+export const tEntityActionConfirmation = (t: any, entity: string, action: string) => {
   const actionToConfirm: string = t(`actions.to-confirm.${action}-entity`, { entity });
   return t("actions.confirmation", {
     action: actionToConfirm,
   });
 };
 
-export const tEntityToastAction = (t: any, scope: ScopeType, action: string) => {
+export const tEntityActionConfirmationByScope = (t: any, scope: ScopeType, action: string) =>
+  tEntityActionConfirmation(t, t(`scopes.${scope}.name`), action);
+
+export const tEntityToastAction = (t: any, entity: string, action: string) => {
   return t(`scopes.toasts.entity-${action}`, {
-    entity: t(`scopes.${scope}.name`),
+    entity,
   });
 };
+
+export const tEntityToastActionByScope = (t: any, scope: ScopeType, action: string) =>
+  tEntityToastAction(t, t(`scopes.${scope}.name`), action);
 
 export const tFormLabel = (t: any, field: string) => {
   return t(`scopes.common.form-labels.${field}`);

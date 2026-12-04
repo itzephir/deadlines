@@ -14,7 +14,7 @@ export type ThreadResponseWithRoleRole =
 
 export const ThreadResponseWithRoleRole = {
   ORG_MEMBER: "ORG_MEMBER",
-  DDL_ASSIGNEE: "DDL_ASSIGNEE",
+  EVT_ASSIGNEE: "EVT_ASSIGNEE",
   THR_ASSIGNEE: "THR_ASSIGNEE",
   THR_ADMIN: "THR_ADMIN",
   THR_OWNER: "THR_OWNER",

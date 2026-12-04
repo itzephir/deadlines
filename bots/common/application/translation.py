@@ -21,8 +21,8 @@ class TranslationKey(StrEnum):
     ERRORS_ORGANIZATION_ACCESS_DENIED = "errors.organization_access_denied"
     ERRORS_THREAD_NOT_FOUND = "errors.thread_not_found"
     ERRORS_THREAD_ACCESS_DENIED = "errors.thread_access_denied"
-    ERRORS_DEADLINE_NOT_FOUND = "errors.deadline_not_found"
-    ERRORS_DEADLINE_ACCESS_DENIED = "errors.deadline_access_denied"
+    ERRORS_EVENT_NOT_FOUND = "errors.event_not_found"
+    ERRORS_EVENT_ACCESS_DENIED = "errors.event_access_denied"
     ERRORS_SERVER_INTERNAL = "errors.server_internal"
     ERRORS_SERVER_UNAVAILABLE = "errors.server_unavailable"
 
@@ -73,15 +73,15 @@ class TranslationKey(StrEnum):
     SUB_ORGANIZATION_ALREADY_SUBSCRIBED = "sub.organization.already_subscribed"
     SUB_THREAD_SUCCESS = "sub.thread.success"
     SUB_THREAD_ALREADY_SUBSCRIBED = "sub.thread.already_subscribed"
-    SUB_DEADLINE_SUCCESS = "sub.deadline.success"
-    SUB_DEADLINE_ALREADY_SUBSCRIBED = "sub.deadline.already_subscribed"
+    SUB_EVENT_SUCCESS = "sub.event.success"
+    SUB_EVENT_ALREADY_SUBSCRIBED = "sub.event.already_subscribed"
 
     UNSUB_ORGANIZATION_SUCCESS = "unsub.organization.success"
     UNSUB_ORGANIZATION_NOT_SUBSCRIBED = "unsub.organization.not_subscribed"
     UNSUB_THREAD_SUCCESS = "unsub.thread.success"
     UNSUB_THREAD_NOT_SUBSCRIBED = "unsub.thread.not_subscribed"
-    UNSUB_DEADLINE_SUCCESS = "unsub.deadline.success"
-    UNSUB_DEADLINE_NOT_SUBSCRIBED = "unsub.deadline.not_subscribed"
+    UNSUB_EVENT_SUCCESS = "unsub.event.success"
+    UNSUB_EVENT_NOT_SUBSCRIBED = "unsub.event.not_subscribed"
     UNSUB_ALL_SUCCESS = "unsub.all.success"
 
     @classmethod

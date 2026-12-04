@@ -107,7 +107,7 @@ class IntegrationSubscriptionService(
     }
 
     @Transactional
-    fun subscribeToDeadline(
+    fun subscribeToEvent(
         issuerMessengerAccountId: Long,
         targetId: Long,
         messengerChatId: Long,
@@ -118,17 +118,17 @@ class IntegrationSubscriptionService(
         messengerChatId,
         messenger,
         issuerHasMessengerChatAdminRights,
-        ScopeType.DEADLINE,
+        ScopeType.EVENT,
     ) { issuer ->
-        val deadline = eventRepository.findById(targetId).orElseThrow {
-            grpcException(Status.NOT_FOUND, IntegrationResultKey.DEADLINE_NOT_FOUND, issuer.language)
+        val event = eventRepository.findById(targetId).orElseThrow {
+            grpcException(Status.NOT_FOUND, IntegrationResultKey.EVENT_NOT_FOUND, issuer.language)
         }
         requirePermissionGrpc(
-            permissionService.hasAccess(issuer, EventScope(deadline)),
-            IntegrationResultKey.DEADLINE_ACCESS_DENIED.value(),
+            permissionService.hasAccess(issuer, EventScope(event)),
+            IntegrationResultKey.EVENT_ACCESS_DENIED.value(),
             { issuer.language }
         )
-        deadline.id
+        event.id
     }
 
     private fun subscribeTo(
@@ -196,7 +196,7 @@ class IntegrationSubscriptionService(
     )
 
     @Transactional
-    fun unsubscribeFromDeadline(
+    fun unsubscribeFromEvent(
         issuerMessengerAccountId: Long,
         targetId: Long,
         messengerChatId: Long,
@@ -208,7 +208,7 @@ class IntegrationSubscriptionService(
         messengerChatId,
         messenger,
         issuerHasMessengerChatAdminRights,
-        ScopeType.DEADLINE
+        ScopeType.EVENT
     )
 
     private fun unsubscribeFrom(
@@ -269,18 +269,18 @@ class IntegrationSubscriptionService(
                 )
                 deleted += deleteSubscriptionsByScopeIds(
                     chat,
-                    ScopeType.DEADLINE,
+                    ScopeType.EVENT,
                     eventRepository.findAllIdsByOrganizationId(scopeId)
                 )
             }
             ScopeType.THREAD -> {
                 deleted += deleteSubscriptionsByScopeIds(
                     chat,
-                    ScopeType.DEADLINE,
+                    ScopeType.EVENT,
                     eventRepository.findAllIdsByThreadId(scopeId)
                 )
             }
-            ScopeType.DEADLINE -> Unit
+            ScopeType.EVENT -> Unit
         }
 
         return deleted

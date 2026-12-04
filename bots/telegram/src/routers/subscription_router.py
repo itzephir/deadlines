@@ -44,8 +44,8 @@ async def subscribe_to_thread(
     )
 
 
-@subscription_router.message(Command("sub_ddl"))
-async def subscribe_to_deadline(
+@subscription_router.message(Command("sub_evt"))
+async def subscribe_to_event(
     message: Message,
     command: CommandObject,
     bot: Bot,
@@ -53,9 +53,9 @@ async def subscribe_to_deadline(
 ):
     await subscription_service.subscribe_to(
         await to_incoming_command(
-            message, CommandName.SUBSCRIBE_TO_DEADLINE, command, bot
+            message, CommandName.SUBSCRIBE_TO_EVENT, command, bot
         ),
-        ScopeType.DEADLINE,
+        ScopeType.EVENT,
     )
 
 
@@ -95,8 +95,8 @@ async def unsubscribe_from_thread(
     )
 
 
-@subscription_router.message(Command("unsub_ddl"))
-async def unsubscribe_from_deadline(
+@subscription_router.message(Command("unsub_evt"))
+async def unsubscribe_from_event(
     message: Message,
     command: CommandObject,
     bot: Bot,
@@ -105,11 +105,11 @@ async def unsubscribe_from_deadline(
     await subscription_service.unsubscribe_from(
         await to_incoming_command(
             message,
-            CommandName.UNSUBSCRIBE_FROM_DEADLINE,
+            CommandName.UNSUBSCRIBE_FROM_EVENT,
             command,
             bot,
         ),
-        ScopeType.DEADLINE,
+        ScopeType.EVENT,
     )
 
 

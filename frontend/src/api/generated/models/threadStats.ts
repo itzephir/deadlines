@@ -7,6 +7,6 @@
 
 export interface ThreadStats {
   assignees: number;
-  completedDeadlines: number;
-  deadlines: number;
+  completedEvents: number;
+  events: number;
 }

@@ -37,7 +37,7 @@ import xyz.om3lette.deadlines_api.data.user.model.User
 import xyz.om3lette.deadlines_api.db.DatabaseObjectBuilder.insertBot
 import xyz.om3lette.deadlines_api.db.DatabaseObjectBuilder.insertChat
 import xyz.om3lette.deadlines_api.db.DatabaseObjectBuilder.insertChatSubscription
-import xyz.om3lette.deadlines_api.db.DatabaseObjectBuilder.insertDeadline
+import xyz.om3lette.deadlines_api.db.DatabaseObjectBuilder.insertEvent
 import xyz.om3lette.deadlines_api.db.DatabaseObjectBuilder.insertOrganization
 import xyz.om3lette.deadlines_api.db.DatabaseObjectBuilder.insertOrganizationInvitation
 import xyz.om3lette.deadlines_api.db.DatabaseObjectBuilder.insertThread
@@ -229,10 +229,10 @@ class DatabaseIntegrationTests {
         insertUser(jdbc, 1011, "hql-scope-user")
         insertOrganization(jdbc, 2006)
         insertThread(jdbc, 2101, 2006)
-        insertDeadline(jdbc, 2201, 2101)
+        insertEvent(jdbc, 2201, 2101)
         insertUserScope(jdbc, 1011, ScopeType.ORGANIZATION, 2006, ScopeRole.ORG_MEMBER)
         insertUserScope(jdbc, 1011, ScopeType.THREAD, 2101, ScopeRole.THR_ASSIGNEE)
-        insertUserScope(jdbc, 1011, ScopeType.DEADLINE, 2201, ScopeRole.DDL_ASSIGNEE)
+        insertUserScope(jdbc, 1011, ScopeType.EVENT, 2201, ScopeRole.EVT_ASSIGNEE)
         val user = entityManager.find(User::class.java, 1011L)
 
         assertEquals(
@@ -248,7 +248,7 @@ class DatabaseIntegrationTests {
             eventRepository.findAllByUser(1011, Pageable.ofSize(10)).content.map { it.id }
         )
         assertEquals(
-            setOf(ScopeType.ORGANIZATION, ScopeType.THREAD, ScopeType.DEADLINE),
+            setOf(ScopeType.ORGANIZATION, ScopeType.THREAD, ScopeType.EVENT),
             userScopeRepository.findUserRolesInScope(1011, 2006, 2101, 2201).map { it.scopeType }.toSet()
         )
     }
@@ -261,18 +261,18 @@ class DatabaseIntegrationTests {
         val otherUserId = 1016L
         val organizationId = 2009L
         val threadId = 2102L
-        val deadlineId = 2202L
+        val eventId = 2202L
 
         insertUser(jdbc, ownerId, "personal-conversion-owner")
         insertUser(jdbc, otherUserId, "personal-conversion-member")
 
         insertOrganization(jdbc, organizationId)
         insertThread(jdbc, threadId, organizationId)
-        insertDeadline(jdbc, deadlineId, threadId)
+        insertEvent(jdbc, eventId, threadId)
 
         insertUserScope(jdbc, ownerId, ScopeType.ORGANIZATION, organizationId, ScopeRole.ORG_OWNER)
         insertUserScope(jdbc, ownerId, ScopeType.THREAD, threadId, ScopeRole.THR_OWNER)
-        insertUserScope(jdbc, ownerId, ScopeType.DEADLINE, deadlineId, ScopeRole.DDL_ASSIGNEE)
+        insertUserScope(jdbc, ownerId, ScopeType.EVENT, eventId, ScopeRole.EVT_ASSIGNEE)
 
         assertEquals(ownerId, userScopeRepository.findOrganizationOwnerId(organizationId))
         assertFalse(userScopeRepository.existsOrganizationTreeScopeByUserIdNot(organizationId, ownerId))
@@ -280,7 +280,7 @@ class DatabaseIntegrationTests {
         val (scopeId, role) = when (scopeType) {
             ScopeType.ORGANIZATION -> organizationId to ScopeRole.ORG_MEMBER
             ScopeType.THREAD -> threadId to ScopeRole.THR_ASSIGNEE
-            ScopeType.DEADLINE -> deadlineId to ScopeRole.DDL_ASSIGNEE
+            ScopeType.EVENT -> eventId to ScopeRole.EVT_ASSIGNEE
         }
         insertUserScope(jdbc, otherUserId, scopeType, scopeId, role)
 

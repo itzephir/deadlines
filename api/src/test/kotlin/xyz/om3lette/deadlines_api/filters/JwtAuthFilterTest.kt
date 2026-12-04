@@ -30,10 +30,10 @@ class JwtAuthFilterTest {
             "/api/organizations/1/threads",
             "/api/threads/2",
             "/api/threads/2/assignees",
-            "/api/threads/2/deadlines",
-            "/api/deadlines/3",
-            "/api/deadlines/3/assignees",
-            "/api/deadlines/3/attachments",
+            "/api/threads/2/events",
+            "/api/events/3",
+            "/api/events/3/assignees",
+            "/api/events/3/attachments",
             "/api/attachments/4",
             "/api/attachments/4/metadata"
         ]
@@ -54,7 +54,7 @@ class JwtAuthFilterTest {
         strings = [
             "/api/organizations",
             "/api/threads/me",
-            "/api/deadlines/me",
+            "/api/events/me",
             "/api/attachments"
         ]
     )

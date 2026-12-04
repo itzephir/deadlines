@@ -5,7 +5,7 @@ import type {
   ThreadResponse,
   ThreadResponseWithRole,
 } from "@/api/generated/models";
-import { clearThreadDeadlines, refreshDeadlineAccess } from "@/composables/deadlines/deadlineCache";
+import { clearThreadEvents, refreshEventAccess } from "@/composables/events/eventCache";
 import { clearQueryEntries, refreshQueryEntries, removeInfiniteQueryItems } from "@/composables/shared/queryCache";
 import { organizationThreadsPrefix, userAssignedThreadsPrefix } from "./useThreads";
 
@@ -20,7 +20,7 @@ export function refreshOrganizationThreads(cache: QueryCache, organizationId: nu
   });
 
   return Promise.all([
-    refreshDeadlineAccess(cache),
+    refreshEventAccess(cache),
     refreshQueryEntries(cache, { key: userAssignedThreadsPrefix }),
     refreshQueryEntries(cache, { key: organizationThreadsPrefix(organizationId) }),
     ...details.map((entry) => refreshQueryEntries(cache, { key: entry.key, exact: true }, "all")),
@@ -68,6 +68,6 @@ export function clearOrganizationThreads(cache: QueryCache, organizationId: numb
 
   return Promise.all([
     refreshQueryEntries(cache, { key: userAssignedThreadsPrefix }),
-    ...[...threadIds].map((id) => clearThreadDeadlines(cache, id)),
+    ...[...threadIds].map((id) => clearThreadEvents(cache, id)),
   ]);
 }

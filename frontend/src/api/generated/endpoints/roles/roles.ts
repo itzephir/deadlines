@@ -35,19 +35,19 @@ const getHeaders = (...sources: (RequestInit["headers"] | Record<string, string 
   return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit["headers"], Record<string, unknown>>;
 };
 
-export const getChangeDeadlineRoleUrl = (deadlineId: number) => {
-  return `${(import.meta.env?.VITE_API_BASE_URL ?? "").replace(/\/$/, "")}/api/roles/deadline/${deadlineId}`;
+export const getChangeEventRoleUrl = (eventId: number) => {
+  return `${(import.meta.env?.VITE_API_BASE_URL ?? "").replace(/\/$/, "")}/api/roles/event/${eventId}`;
 };
 
 /**
- * @summary Assign a deadline role to user
+ * @summary Assign a event role to user
  */
-export const changeDeadlineRole = async (
-  deadlineId: number,
+export const changeEventRole = async (
+  eventId: number,
   changeRoleRequest: ChangeRoleRequest,
   options?: Parameters<typeof apiRequest>[1],
 ): Promise<void> => {
-  return apiRequest<void>(getChangeDeadlineRoleUrl(deadlineId), {
+  return apiRequest<void>(getChangeEventRoleUrl(eventId), {
     ...options,
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
@@ -55,55 +55,45 @@ export const changeDeadlineRole = async (
   });
 };
 
-export type ChangeDeadlineRoleMutationVariables = {
-  deadlineId: Parameters<typeof changeDeadlineRole>[0];
-  changeRoleRequest: Parameters<typeof changeDeadlineRole>[1];
+export type ChangeEventRoleMutationVariables = {
+  eventId: Parameters<typeof changeEventRole>[0];
+  changeRoleRequest: Parameters<typeof changeEventRole>[1];
 };
 
-export function getChangeDeadlineRoleMutationOptions<
+export function getChangeEventRoleMutationOptions<
   TError = globalThis.Error,
   TContext extends Record<string, unknown> = Record<string, never>,
 >(coladaOptions?: {
   mutation?: Omit<
-    UseMutationOptions<
-      Awaited<ReturnType<typeof changeDeadlineRole>>,
-      ChangeDeadlineRoleMutationVariables,
-      TError,
-      TContext
-    >,
+    UseMutationOptions<Awaited<ReturnType<typeof changeEventRole>>, ChangeEventRoleMutationVariables, TError, TContext>,
     "mutation"
   >;
-  request?: Parameters<typeof changeDeadlineRole>[2];
+  request?: Parameters<typeof changeEventRole>[2];
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof changeDeadlineRole>>,
-  ChangeDeadlineRoleMutationVariables,
+  Awaited<ReturnType<typeof changeEventRole>>,
+  ChangeEventRoleMutationVariables,
   TError,
   TContext
 > {
-  const coladaRequest = changeDeadlineRole;
+  const coladaRequest = changeEventRole;
   return {
     ...coladaOptions?.mutation,
-    mutation: (coladaVariables: ChangeDeadlineRoleMutationVariables) =>
-      coladaRequest(coladaVariables.deadlineId, coladaVariables.changeRoleRequest, coladaOptions?.request),
+    mutation: (coladaVariables: ChangeEventRoleMutationVariables) =>
+      coladaRequest(coladaVariables.eventId, coladaVariables.changeRoleRequest, coladaOptions?.request),
   };
 }
 
-export function useChangeDeadlineRole<
+export function useChangeEventRole<
   TError = globalThis.Error,
   TContext extends Record<string, unknown> = Record<string, never>,
 >(coladaOptions?: {
   mutation?: Omit<
-    UseMutationOptions<
-      Awaited<ReturnType<typeof changeDeadlineRole>>,
-      ChangeDeadlineRoleMutationVariables,
-      TError,
-      TContext
-    >,
+    UseMutationOptions<Awaited<ReturnType<typeof changeEventRole>>, ChangeEventRoleMutationVariables, TError, TContext>,
     "mutation"
   >;
-  request?: Parameters<typeof changeDeadlineRole>[2];
+  request?: Parameters<typeof changeEventRole>[2];
 }) {
-  return useColadaMutation(getChangeDeadlineRoleMutationOptions(coladaOptions));
+  return useColadaMutation(getChangeEventRoleMutationOptions(coladaOptions));
 }
 export const getGetMetadataUrl = () => {
   return `${(import.meta.env?.VITE_API_BASE_URL ?? "").replace(/\/$/, "")}/api/roles/metadata`;
