@@ -28,6 +28,7 @@ const iconSize = computed(() => {
 <template>
   <button
     type="button"
+    :aria-label="t(textSelector)"
     @click="emit('click', section)"
     class="rounded-lg ease-out duration-200 hover:cursor-pointer p-2 hover:bg-accent-hover hover:text-on-accent"
     :class="{ 'bg-accent-active text-on-accent': isActive }"

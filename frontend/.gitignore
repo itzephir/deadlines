@@ -31,3 +31,9 @@ dist-ssr
 # Work in progress
 README.md
 notes
+
+# Visual test build and failure artifacts
+dist-visual/
+playwright-report/
+test-results/
+!tests/visual/README.md
