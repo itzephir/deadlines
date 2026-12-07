@@ -4,5 +4,10 @@ dist
 .vscode
 .husky
 .github
-.env
+.env*
 *.tsbuildinfo
+
+dist-visual
+playwright-report
+test-results
+tests/visual/screenshots

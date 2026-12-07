@@ -12,7 +12,14 @@
     "test:api": "vitest run tests/api",
     "typecheck:api": "tsc --project tsconfig.api.json",
     "format": "biome format src --write",
-    "lint": "biome check src --diagnostic-level=error"
+    "lint": "biome check src --diagnostic-level=error",
+    "test:visual": "playwright test",
+    "test:visual:update": "playwright test --update-snapshots",
+    "test:visual:docker": "node scripts/visual-docker.mjs",
+    "test:visual:serve": "vite build --outDir dist-visual && vite preview --outDir dist-visual --host 127.0.0.1 --port 4179 --strictPort",
+    "test:visual:report": "playwright show-report",
+    "typecheck:visual": "tsc --project tsconfig.visual.json",
+    "lint:visual": "biome check playwright.config.ts tests/visual/*.ts scripts/visual-docker.mjs --diagnostic-level=error"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
@@ -33,6 +40,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.6",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/typography": "^0.5.20",
     "@types/node": "26.6.6",
     "@vicons/fa": "^0.13.0",
