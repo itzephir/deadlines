@@ -4,6 +4,7 @@ import org.apache.kafka.clients.producer.ProducerConfig
 import org.apache.kafka.common.header.internals.RecordHeaders
 import org.junit.jupiter.api.Test
 import org.springframework.kafka.core.DefaultKafkaProducerFactory
+import org.springframework.kafka.core.KafkaTemplate
 import org.springframework.kafka.support.serializer.JacksonJsonSerializer
 import tools.jackson.databind.json.JsonMapper
 import xyz.om3lette.deadlines_api.configs.properties.KafkaProperties
@@ -24,7 +25,8 @@ class KafkaProducerConfigTest {
         val config = KafkaProducerConfig(KafkaProperties(producer = KafkaProperties.Producer(bufferMemory)))
         val factory = config.eventProducerFactory() as DefaultKafkaProducerFactory<String, Any>
 
-        assertSame<Any>(factory, config.notificationKafkaTemplate(factory).producerFactory)
+        val notificationTemplate: KafkaTemplate<String, NotificationEvent> = config.notificationKafkaTemplate(factory)
+        assertSame<Any>(factory, notificationTemplate.producerFactory)
         assertSame<Any>(factory, config.accountLinkageKafkaTemplate(factory).producerFactory)
         assertSame<Any>(factory, config.otpKafkaTemplate(factory).producerFactory)
         assertEquals(bufferMemory, factory.configurationProperties[ProducerConfig.BUFFER_MEMORY_CONFIG])

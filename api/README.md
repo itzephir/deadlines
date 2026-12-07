@@ -14,8 +14,9 @@ The outbox publisher sends both types to `private.integration.notifications`:
 - `EVENT_DUE_CHANGED`: event context plus `oldDue` and `newDue`.
 
 The JSON `type` field identifies the notification. Bot consumers normalize legacy
-deadline-based types and fields, including messages without a type. The outbox
-publisher forwards queued JSON unchanged. `notification_outbox.notification_id`
+deadline-based types and fields, including messages without a type. The migration
+normalizes stored outbox notifications before the publisher decodes them as
+`NotificationEvent` values. `notification_outbox.notification_id`
 is an optional reference to a scheduled reminder; due-date changes leave it null.
 
 ## OpenAPI contract
