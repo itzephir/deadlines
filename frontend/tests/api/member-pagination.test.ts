@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { effectScope, nextTick, ref, watch } from "vue";
-import { getGetDeadlineAssigneesQueryKey } from "@/api/generated/endpoints/deadlines/deadlines";
+import { getGetEventAssigneesQueryKey } from "@/api/generated/endpoints/events/events";
 import { getGetMembersQueryKey } from "@/api/generated/endpoints/organizations/organizations";
 import { getGetThreadAssigneesQueryKey } from "@/api/generated/endpoints/threads/threads";
 import {
@@ -119,7 +119,7 @@ test("entity changes reset the page; resolved empty and shortened lists clamp it
 describe.each([
   ["organizations", getGetMembersQueryKey],
   ["threads", getGetThreadAssigneesQueryKey],
-  ["deadlines", getGetDeadlineAssigneesQueryKey],
+  ["events", getGetEventAssigneesQueryKey],
 ] as const)("%s pagination cache", (_, key) => {
   test("separates page sizes and lets mutations invalidate every page and size", () => {
     active = scope();

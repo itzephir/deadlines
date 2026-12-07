@@ -6,7 +6,7 @@
  */
 
 export interface ThreadPermissions {
-  createDeadlines: boolean;
+  createEvents: boolean;
   delete: boolean;
   manageAssignees: boolean;
   update: boolean;

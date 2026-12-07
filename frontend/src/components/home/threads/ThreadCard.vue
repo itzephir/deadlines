@@ -19,8 +19,8 @@ const emit = defineEmits<{
 }>();
 
 const calculateCompletionPercentage = (stats: ThreadStats): number => {
-  if (stats.deadlines === 0) return 0;
-  return Math.round((stats.completedDeadlines / stats.deadlines) * 100)
+  if (stats.events === 0) return 0;
+  return Math.round((stats.completedEvents / stats.events) * 100)
 }
 </script>
 
@@ -55,9 +55,9 @@ const calculateCompletionPercentage = (stats: ThreadStats): number => {
      <template #body>
       <div class="width-full progress-bar mt-3 description">
         <div class="flex justify-between">
-          <div>{{ t("scopes.thread.x-of-total-deadlines-done", {
-            done: entity.stats.completedDeadlines,
-            total: entity.stats.deadlines
+          <div>{{ t("scopes.thread.x-of-total-events-done", {
+            done: entity.stats.completedEvents,
+            total: entity.stats.events
           }) }}</div>
           <div>
             {{ calculateCompletionPercentage(entity.stats) }} %

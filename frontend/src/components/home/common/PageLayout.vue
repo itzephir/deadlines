@@ -53,7 +53,7 @@ const cardHeight = computed<number>(() => {
   switch (props.scopeType) {
     case "organization": return 209;
     case "thread": return 201;
-    case "deadline": return 151;
+    case "event": return 151;
   }
 });
 

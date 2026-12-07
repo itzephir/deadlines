@@ -36,7 +36,7 @@ export function toPatchEventRequest(input: PatchEventInput): PatchEventRequest {
   return { ...rest, due: typeof due === "number" ? msToIso(due) : due };
 }
 
-export function toEventRole(role: string): "DDL_ASSIGNEE" {
-  if (role === "DDL_ASSIGNEE") return role;
-  throw new TypeError("Invalid deadline role");
+export function toEventRole(role: string): "EVT_ASSIGNEE" {
+  if (role === "EVT_ASSIGNEE") return role;
+  throw new TypeError("Invalid event role");
 }

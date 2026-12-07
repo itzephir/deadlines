@@ -119,8 +119,8 @@
         "orgId": "ID организации",
         "threadId": "ID раздела",
         "thrId": "ID раздела",
-        "deadlineId": "ID дедлайна",
-        "ddlId": "ID дедлайна",
+        "eventId": "ID события",
+        "evtId": "ID события",
         "attachmentId": "ID вложения",
         "invitationId": "ID приглашения",
         "memberUsername": "Имя участника",
@@ -186,11 +186,10 @@
       "thread": {
         "not-found": "Раздел не найден."
       },
-      "deadline": {
-        "not-found": "Дедлайн не найден.",
+      "event": {
+        "not-found": "Событие не найдено.",
         "invalid-timestamp": "Дата должна быть как минимум на {min} минут в будущем. Осталось только {remaining} минут.",
-        "assignee-limit-exceeded": "Превышен лимит исполнителей.",
-        "alert-completion-not-allowed": "Алерт — важная дата, у него нет статуса выполнения."
+        "assignee-limit-exceeded": "Превышен лимит исполнителей."
       },
       "integration": {
         "account-not-available": "Этот аккаунт уже привязан к другому пользователю.",
@@ -296,7 +295,7 @@
     "buttons": {
       "organizations": "Организации",
       "threads": "Разделы",
-      "deadlines": "Даты",
+      "events": "Дедлайны",
       "invitations": "Приглашения"
     }
   },
@@ -457,11 +456,11 @@
         "assignee": "Исполнитель",
         "owner": "Владелец"
       },
-      "x-of-total-deadlines-done": "Выполнено {done} из {total} дедлайнов "
+      "x-of-total-events-done": "Выполнено {done} из {total} событий"
     },
-    "deadline": {
-      "name": "Дедлайн",
-      "header": "Дедлайны и алерты",
+    "event": {
+      "name": "Событие",
+      "header": "Дедлайны и оповещения",
       "description": "Сроки выполнения и важные даты",
       "no-assignees": "Исполнители пока не добавлены",
       "assigned-to": "Исполнители",
@@ -499,7 +498,7 @@
       "entry-type": "Тип записи",
       "kind": {
         "DEADLINE": "Дедлайн",
-        "ALERT": "Алерт"
+        "ALERT": "Оповещение"
       },
       "kind-description": {
         "DEADLINE": "Задача со сроком выполнения.",

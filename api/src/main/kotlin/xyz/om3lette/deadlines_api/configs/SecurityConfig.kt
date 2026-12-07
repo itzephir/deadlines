@@ -49,7 +49,7 @@ class SecurityConfig(
         val SEMI_PUBLIC_GET_URLS = arrayOf(
             Regex('^' + api("/organizations/[0-9]+(?:/.*)?") + '$'),
             Regex('^' + api("/threads/[0-9]+(?:/.*)?") + '$'),
-            Regex('^' + api("/deadlines/[0-9]+(?:/.*)?") + '$'),
+            Regex('^' + api("/events/[0-9]+(?:/.*)?") + '$'),
             Regex('^' + api("/attachments/[0-9]+(?:[/?].*)?") + '$'),
         )
 

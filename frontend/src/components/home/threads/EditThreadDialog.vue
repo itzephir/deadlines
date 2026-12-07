@@ -15,7 +15,7 @@ import { useMemberPagination } from "@/composables/shared/useMemberPagination";
 import { useRequestError } from "@/composables/shared/useRequestError";
 import { useThreadMutations } from "@/composables/threads/useThreadMutations";
 import { useThread, useThreadAssignees } from "@/composables/threads/useThreads";
-import { tEntityActionConfirmation, tEntityToastAction, tFormError } from "@/locales/utils";
+import { tEntityActionConfirmationByScope, tEntityToastActionByScope, tFormError } from "@/locales/utils";
 import emitter from "@/plugins/emitter";
 import { useCurrentScopeStore } from "@/stores/CurrentScopeStore";
 import { normalizeUsername } from "@/utils/validation";
@@ -50,7 +50,7 @@ watch(assignees.data, (data) => {
 }, { immediate: true });
 
 const { patchFormModel, patchFormRules, handlePatch } = useEntityEdit({
-  scopeType: "thread",
+  entityName: () => t("scopes.thread.name"),
   formRef: patchFormRef,
   initialFormModel: {
     title: props.entity.title,
@@ -95,7 +95,7 @@ const handleDelete = async () => {
   try {
     await mutations.remove.mutateAsync({ threadId: props.entity.id });
     emitter.emit("closeEditEntityDialog");
-    message.success(tEntityToastAction(t, "thread", "deleted"));
+    message.success(tEntityToastActionByScope(t, "thread", "deleted"));
 
     if (wasCurrentScope && router.currentRoute.value.fullPath === path) {
       await router.push({ path: "/threads", query: { orgId: props.entity.organizationId } });
@@ -179,7 +179,7 @@ const handleRemoveMember = async (member: MemberModel) => {
                 {{ t("actions.delete") }}
               </n-button>
             </template>
-            {{ tEntityActionConfirmation(t, "thread", "delete") }}
+            {{ tEntityActionConfirmationByScope(t, "thread", "delete") }}
           </n-popconfirm>
           <div></div>
           <n-button role="button" :disabled="!thread.permissions.update" :loading="mutations.patch.isLoading.value" @click="handlePatch" class="rounded-lg!" type="info">

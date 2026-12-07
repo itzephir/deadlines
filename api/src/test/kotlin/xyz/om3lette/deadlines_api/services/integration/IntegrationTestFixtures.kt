@@ -36,13 +36,13 @@ object IntegrationTestFixtures {
         id: Long = 20,
         botId: Long = BOT_ID,
         messenger: Messenger = Messenger.TELEGRAM,
-    ) = Bot(id, messenger, botId, "deadlines_bot", mutableListOf())
+    ) = Bot(id, messenger, botId, "events_bot", mutableListOf())
 
     fun chat(
         id: Long = 30,
         messengerChatId: Long = MESSENGER_CHAT_ID,
         messenger: Messenger = Messenger.TELEGRAM,
-        title: String = "Deadlines chat",
+        title: String = "Events chat",
         language: Language = Language.EN,
         timeZone: String = "Etc/UTC",
         bot: Bot = bot(),

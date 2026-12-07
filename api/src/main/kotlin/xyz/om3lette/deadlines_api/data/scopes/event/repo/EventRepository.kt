@@ -22,12 +22,12 @@ interface EventRepository : JpaRepository<Event, Long> {
     @Query("""
         SELECT
             d.id as eventId,
-            (SELECT COUNT(us) FROM UserScope us WHERE us.scopeId = d.id AND us.scopeType = 'DDL') as assignees,
+            (SELECT COUNT(us) FROM UserScope us WHERE us.scopeId = d.id AND us.scopeType = 'EVT') as assignees,
             (SELECT COUNT(at.id) FROM Attachment at WHERE at.event = d) as attachments
         FROM Event d
         WHERE d.id IN :ids
     """)
-    fun getEventStats(@Param("ids") deadlineIds: List<Long>): List<EventStatsDTO>
+    fun getEventStats(@Param("ids") eventIds: List<Long>): List<EventStatsDTO>
 
     @Query("""
         SELECT d
@@ -36,7 +36,7 @@ interface EventRepository : JpaRepository<Event, Long> {
             SELECT 1
             FROM UserScope us
             WHERE us.scopeId = d.id
-              AND us.scopeType = 'DDL'
+              AND us.scopeType = 'EVT'
               AND us.user.id = :userId
         )
     """)

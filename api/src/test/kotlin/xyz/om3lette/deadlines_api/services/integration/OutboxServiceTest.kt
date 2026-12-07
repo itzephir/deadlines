@@ -26,7 +26,7 @@ class OutboxServiceTest {
         val handler = mockk<OutboxHandler>()
         val delivery = Outbox(
             id = 1,
-            source = OutboxSource.DDL_DUE_CHANGED,
+            source = OutboxSource.EVT_DUE_CHANGED,
             messenger = Messenger.TELEGRAM,
             priority = 100,
             topic = "private.integration.notifications",
@@ -59,14 +59,14 @@ class OutboxServiceTest {
         val handler = mockk<OutboxHandler>()
         val delivery = Outbox(
             id = 1,
-            source = OutboxSource.DDL_DUE_CHANGED,
+            source = OutboxSource.EVT_DUE_CHANGED,
             messenger = Messenger.TELEGRAM,
             priority = 100,
             topic = "private.integration.notifications",
             payload = JsonMapper.builder().build().createObjectNode(),
             retries = 5
         )
-        val reminder = delivery.copy(id = 2, source = OutboxSource.DDL_EXPIRATION, notificationId = 42)
+        val reminder = delivery.copy(id = 2, source = OutboxSource.EVT_EXPIRATION, notificationId = 42)
         every { handler.topic } returns delivery.topic
         every { handler.handle(any(), any()) } returns result
         every { repository.claimBatch(any(), any()) } returns listOf(delivery, reminder)

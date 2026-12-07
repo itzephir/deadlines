@@ -17,12 +17,12 @@ class SubscriptionService:
         "sub": {
             ScopeType.ORGANIZATION: CommandName.SUBSCRIBE_TO_ORGANIZATION,
             ScopeType.THREAD: CommandName.SUBSCRIBE_TO_THREAD,
-            ScopeType.DEADLINE: CommandName.SUBSCRIBE_TO_DEADLINE,
+            ScopeType.EVENT: CommandName.SUBSCRIBE_TO_EVENT,
         },
         "unsub": {
             ScopeType.ORGANIZATION: CommandName.UNSUBSCRIBE_FROM_ORGANIZATION,
             ScopeType.THREAD: CommandName.UNSUBSCRIBE_FROM_THREAD,
-            ScopeType.DEADLINE: CommandName.UNSUBSCRIBE_FROM_DEADLINE,
+            ScopeType.EVENT: CommandName.UNSUBSCRIBE_FROM_EVENT,
         },
     }
 

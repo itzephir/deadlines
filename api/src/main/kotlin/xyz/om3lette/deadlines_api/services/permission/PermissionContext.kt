@@ -28,7 +28,7 @@ class PermissionContext {
      *
      * For organization: organization role
      * For thread: max(organization, thread)
-     * For deadline: max(organization, thread, deadline)
+     * For event: max(organization, thread, event)
      *
      * If either of the roles is missing in the cache null will be returned.
      */
@@ -46,8 +46,8 @@ class PermissionContext {
                 val maxOfThreadAndOrgRole = getHighestRole(
                     ThreadScope(permissionScope.event.thread)
                 ) ?: return null
-                val deadlineRole = get(permissionScope.event.id, ScopeType.DEADLINE)
-                return listOf(maxOfThreadAndOrgRole, deadlineRole ?: maxOfThreadAndOrgRole).maxBy { it.rank }
+                val eventRole = get(permissionScope.event.id, ScopeType.EVENT)
+                return listOf(maxOfThreadAndOrgRole, eventRole ?: maxOfThreadAndOrgRole).maxBy { it.rank }
             }
         }
 

@@ -15,7 +15,7 @@ const redirectToSection = (section: MainSection) => {
   switch (section) {
     case "organizations":
     case "threads":
-    case "deadlines":
+    case "events":
       currentScopeStore.$reset();
       break;
     default:

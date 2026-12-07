@@ -47,11 +47,11 @@ object DomainObjectBuilder {
             organization = org
         )
 
-    fun deadline(
+    fun event(
         thread: Thread,
         id: Long = 62,
-        title: String = "test-deadline",
-        description: String? = "test-deadline-desc",
+        title: String = "test-event",
+        description: String? = "test-event-desc",
         createdAt: Instant = Instant.now(),
         due: Instant = Instant.now().plus(5, ChronoUnit.MINUTES),
         isCompleted: Boolean = false

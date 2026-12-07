@@ -24,7 +24,7 @@ const buttons: NavigationButtonConfig[] = [
     icon: Tasks,
   },
   {
-    section: "deadlines",
+    section: "events",
     icon: ClockRegular,
   },
   {

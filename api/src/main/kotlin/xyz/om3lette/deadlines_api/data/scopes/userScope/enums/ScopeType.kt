@@ -7,7 +7,7 @@ enum class ScopeType(
 ) {
     ORGANIZATION("ORG"),
     THREAD("THR"),
-    DEADLINE("DDL");
+    EVENT("EVT");
 
     companion object {
         fun fromCode(code: String) = entries.first { it.code == code }

@@ -51,7 +51,7 @@ data class Thread(
 
     @OneToMany(mappedBy = "thread", cascade = [CascadeType.ALL], orphanRemoval = true)
     @OnDelete(action = OnDeleteAction.CASCADE)
-    val deadlines: MutableList<Event> = mutableListOf(),
+    val events: MutableList<Event> = mutableListOf(),
 
 ) {
     fun toDTO() = ThreadDTO(

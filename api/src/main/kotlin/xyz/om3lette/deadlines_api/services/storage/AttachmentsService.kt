@@ -46,19 +46,19 @@ class AttachmentsService (
 ) {
     private val logger = LoggerFactory.getLogger(AttachmentsService::class.java)
     private val s3Properties = storageProperties.s3
-    private val maxAttachmentsPerDeadline = attachmentsProperties.maxPerDeadline
+    private val maxAttachmentsPerEvent = attachmentsProperties.maxPerDeadline
 
     fun createAttachment(
         issuer: User,
-        deadlineId: Long,
+        eventId: Long,
         fileStream: MultipartFile,
         filename: String
     ): AttachmentCreatedResponse {
-        val deadline = eventRepository.findByIdOr404(deadlineId, ErrorCode.DDL_NOT_FOUND)
+        val event = eventRepository.findByIdOr404(eventId, ErrorCode.EVENT_NOT_FOUND)
         requirePermission(
-            permissionService.canManageDeadlineAttachments(issuer, deadline)
+            permissionService.canManageEventAttachments(issuer, event)
         )
-        if (attachmentRepository.countByEvent(deadline) >= maxAttachmentsPerDeadline) {
+        if (attachmentRepository.countByEvent(event) >= maxAttachmentsPerEvent) {
             throw StatusCodeException(409, ErrorCode.ATTACHMENT_LIMIT_EXCEEDED)
         }
 
@@ -76,7 +76,7 @@ class AttachmentsService (
                     mimeType,
                     fileStream.size,
                     issuer,
-                    deadline,
+                    event,
                     Instant.now()
                 )
             )
@@ -96,7 +96,7 @@ class AttachmentsService (
         // Avoid a db request by first validating the fileStream
         val mimeType = fileCheckerService.getAttachmentMimeTypeOrError(fileStream)
         requirePermission(
-            permissionService.canManageDeadlineAttachments(issuer, attachment.event)
+            permissionService.canManageEventAttachments(issuer, attachment.event)
         )
 
         try {
@@ -118,7 +118,7 @@ class AttachmentsService (
         }
         val attachment = attachmentRepository.findByIdOr404(attachmentId, ErrorCode.ATTACHMENT_NOT_FOUND)
         requirePermission(
-            permissionService.canManageDeadlineAttachments(issuer, attachment.event)
+            permissionService.canManageEventAttachments(issuer, attachment.event)
         )
 
         attachment.filename = filename // Check for null if new metadata is added
@@ -130,7 +130,7 @@ class AttachmentsService (
         val attachment = attachmentRepository.findByIdOr404(attachmentId, ErrorCode.ATTACHMENT_NOT_FOUND)
 
         requirePermission(
-            permissionService.canManageDeadlineAttachments(issuer, attachment.event)
+            permissionService.canManageEventAttachments(issuer, attachment.event)
         )
 
         try {
@@ -154,31 +154,31 @@ class AttachmentsService (
     fun getAttachmentMetadata(issuer: User?, attachmentId: Long): AttachmentResponse {
         val attachment = getAttachmentByIdAndCheckPermissions(issuer, attachmentId)
         return attachment.toResponse(
-            permissionService.buildDeadlineAttachmentPermissions(issuer, attachment)
+            permissionService.buildEventAttachmentPermissions(issuer, attachment)
         )
     }
 
-    fun getDeadlineAttachmentsMetadata(
+    fun getEventAttachmentsMetadata(
         issuer: User?,
-        deadlineId: Long
+        eventId: Long
     ): List<AttachmentResponse> {
-        val deadline = eventRepository.findByIdOr404(deadlineId, ErrorCode.DDL_NOT_FOUND)
+        val event = eventRepository.findByIdOr404(eventId, ErrorCode.EVENT_NOT_FOUND)
         requirePermission(
-            permissionService.hasAccess(issuer, EventScope(deadline))
+            permissionService.hasAccess(issuer, EventScope(event))
         )
         // There is no pagination as it is logical frontend wise to fetch all the metadata at once,
-        // while the `maxAttachmentsPerDeadline` insures that the response has an acceptable size
-        return attachmentRepository.findAllByEventOrderByUploadedAtDesc(deadline).map { it.toResponse(
-            permissionService.buildDeadlineAttachmentPermissions(issuer, it)
+        // while the `maxAttachmentsPerEvent` insures that the response has an acceptable size
+        return attachmentRepository.findAllByEventOrderByUploadedAtDesc(event).map { it.toResponse(
+            permissionService.buildEventAttachmentPermissions(issuer, it)
         ) }
     }
 
 
     private fun getAttachmentByIdAndCheckPermissions(issuer: User?, attachmentId: Long): Attachment {
         val attachment = attachmentRepository.findByIdOr404(attachmentId, ErrorCode.ATTACHMENT_NOT_FOUND)
-        val deadline = attachment.event
+        val event = attachment.event
         requirePermission(
-            permissionService.hasAccess(issuer, EventScope(deadline))
+            permissionService.hasAccess(issuer, EventScope(event))
         )
         return attachment
     }

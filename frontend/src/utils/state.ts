@@ -1,7 +1,7 @@
 import type { EventModel } from "@/api/adapters/event";
 import { EVENT_PRESENTATIONS } from "@/domain/events";
-import type { EventState } from "@/types/state";
+import type { EventDisplayState } from "@/types/state";
 
-export const computeEventState = (deadline: Pick<EventModel, "due" | "isCompleted" | "kind">): EventState => {
-  return EVENT_PRESENTATIONS[deadline.kind].state(deadline, Date.now());
+export const computeEventState = (event: Pick<EventModel, "due" | "isCompleted" | "kind">): EventDisplayState => {
+  return EVENT_PRESENTATIONS[event.kind].state(event, Date.now());
 };

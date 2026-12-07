@@ -17,7 +17,7 @@ export const redirectToOTP = (router: Router, otpId: string, authMethod: AuthMet
 const rolePrefixes: Record<ScopeType, string> = {
   organization: "ORG_",
   thread: "THR_",
-  deadline: "DDL_",
+  event: "EVT_",
 };
 
 export const isRoleInScope = (role: string, scopeType: ScopeType): role is UserScopeResponseRole =>

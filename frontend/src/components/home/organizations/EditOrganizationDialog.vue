@@ -16,7 +16,7 @@ import { useEntityEdit } from "@/composables/shared/useEntityEdit";
 import { useMemberPagination } from "@/composables/shared/useMemberPagination";
 import { useRequestError } from "@/composables/shared/useRequestError";
 import { ORG_OWNER_ROLE } from "@/constants/roles";
-import { tEntityActionConfirmation, tEntityToastAction, tFormError } from "@/locales/utils";
+import { tEntityActionConfirmationByScope, tEntityToastActionByScope, tFormError } from "@/locales/utils";
 import emitter from "@/plugins/emitter";
 import { useCurrentScopeStore } from "@/stores/CurrentScopeStore";
 import { normalizeUsername } from "@/utils/validation";
@@ -51,7 +51,7 @@ watch(membersQuery.data, (data) => {
 }, { immediate: true });
 
 const { patchFormModel, patchFormRules, handlePatch } = useEntityEdit({
-  scopeType: "organization",
+  entityName: () => t("scopes.organization.name"),
   formRef: patchFormRef,
   initialFormModel: {
     title: props.entity.title,
@@ -86,7 +86,7 @@ const handleDelete = async () => {
     await mutations.remove.mutateAsync({ organizationId: props.entity.id });
 
     emitter.emit("closeEditEntityDialog");
-    message.success(tEntityToastAction(t, "organization", "deleted"));
+    message.success(tEntityToastActionByScope(t, "organization", "deleted"));
 
     if (
       (wasCurrentScope && !scope.organizationId)
@@ -224,7 +224,7 @@ const handleVisibilityChanged = () => { activeView.value = "edit"; };
                   {{ t("actions.delete") }}
                 </n-button>
               </template>
-              {{ tEntityActionConfirmation(t, "organization", "delete") }}
+              {{ tEntityActionConfirmationByScope(t, "organization", "delete") }}
             </n-popconfirm>
           </div>
         </section>

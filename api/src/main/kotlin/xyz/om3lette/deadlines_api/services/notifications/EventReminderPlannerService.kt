@@ -32,12 +32,12 @@ class EventReminderPlannerService(
         TimeRemaining.NO_TIME to Duration.ZERO
     )
 
-    fun createNotifications(deadline: Event, now: Instant = Instant.now()) {
+    fun createNotifications(event: Event, now: Instant = Instant.now()) {
         eventReminderRepository.saveAll(
-            planNotifications(deadline.due, now).map {
+            planNotifications(event.due, now).map {
                 EventReminder(
                     id = 0,
-                    event = deadline,
+                    event = event,
                     sendAt = it.sendAt,
                     type = it.type,
                     status = NotificationStatus.PENDING
@@ -47,10 +47,10 @@ class EventReminderPlannerService(
     }
 
     @Transactional
-    fun reconcileNotifications(deadline: Event, now: Instant = Instant.now()) {
-        val plannedByType = planNotifications(deadline.due, now).associateBy { it.type }
+    fun reconcileNotifications(event: Event, now: Instant = Instant.now()) {
+        val plannedByType = planNotifications(event.due, now).associateBy { it.type }
         val pendingByType = eventReminderRepository
-            .findAllByEventAndStatus(deadline, NotificationStatus.PENDING)
+            .findAllByEventAndStatus(event, NotificationStatus.PENDING)
             .associateBy { it.type }
 
         val obsoletePending = mutableListOf<EventReminder>()
@@ -70,7 +70,7 @@ class EventReminderPlannerService(
             .map {
                 EventReminder(
                     id = 0,
-                    event = deadline,
+                    event = event,
                     sendAt = it.sendAt,
                     type = it.type,
                     status = NotificationStatus.PENDING
@@ -89,8 +89,8 @@ class EventReminderPlannerService(
     }
 
     @Transactional
-    fun deleteNotifications(deadline: Event) {
-        eventReminderRepository.deleteAllByEvent(deadline)
+    fun deleteNotifications(event: Event) {
+        eventReminderRepository.deleteAllByEvent(event)
     }
 
     private fun planNotifications(due: Instant, now: Instant): List<PlannedNotification> = reminderOffsets

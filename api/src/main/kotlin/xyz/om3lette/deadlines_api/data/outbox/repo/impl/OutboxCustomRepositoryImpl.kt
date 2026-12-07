@@ -13,8 +13,8 @@ class OutboxCustomRepositoryImpl(
     @PersistenceContext private val em: EntityManager
 ) : OutboxCustomRepository {
     @Transactional
-    override fun enqueueDeadlineDueChanged(deadlineId: Long, oldDue: Instant, newDue: Instant) {
-        // The view must see pending deadline edits from the enclosing transaction.
+    override fun enqueueEventDueChanged(eventId: Long, oldDue: Instant, newDue: Instant) {
+        // The view must see pending event edits from the enclosing transaction.
         em.flush()
         val sql = """
             INSERT INTO notification_outbox (
@@ -22,10 +22,10 @@ class OutboxCustomRepositoryImpl(
                 retries, priority, topic, payload
             )
             SELECT
-                NULL, 'DDL_DUE_CHANGED', messenger, now(), 'P',
+                NULL, 'EVT_DUE_CHANGED', messenger, now(), 'P',
                 0, 100, 'private.integration.notifications',
                 jsonb_build_object(
-                    'type', 'DEADLINE_DUE_CHANGED',
+                    'type', 'EVENT_DUE_CHANGED',
                     'chatId', messenger_chat_id,
                     'timeZone', time_zone,
                     'language', language,
@@ -39,19 +39,19 @@ class OutboxCustomRepositoryImpl(
                         'id', thread_id,
                         'title', thread_title
                     ),
-                    'deadline', jsonb_build_object(
-                        'id', deadline_id,
-                        'title', deadline_title,
+                    'event', jsonb_build_object(
+                        'id', event_id,
+                        'title', event_title,
                         'due', CAST(:new_due AS timestamptz),
                         'kind', kind
                     )
                 )
-            FROM deadline_notification_recipients
-            WHERE deadline_id = :deadline_id AND is_completed = false
+            FROM event_notification_recipients
+            WHERE event_id = :event_id AND is_completed = false
         """.trimIndent()
 
         em.createNativeQuery(sql)
-            .setParameter("deadline_id", deadlineId)
+            .setParameter("event_id", eventId)
             .setParameter("old_due", oldDue)
             .setParameter("new_due", newDue)
             .executeUpdate()

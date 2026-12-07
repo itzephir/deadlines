@@ -5,5 +5,5 @@ import java.time.Instant
 
 interface OutboxCustomRepository {
     fun claimBatch(batchSize: Int, maxRetries: Int): List<Outbox>
-    fun enqueueDeadlineDueChanged(deadlineId: Long, oldDue: Instant, newDue: Instant)
+    fun enqueueEventDueChanged(eventId: Long, oldDue: Instant, newDue: Instant)
 }

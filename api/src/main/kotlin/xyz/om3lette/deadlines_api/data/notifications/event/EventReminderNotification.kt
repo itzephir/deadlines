@@ -1,6 +1,5 @@
 package xyz.om3lette.deadlines_api.data.notifications.event
 
-import com.fasterxml.jackson.annotation.JsonProperty
 import xyz.om3lette.deadlines_api.data.integration.bot.enums.Language
 import xyz.om3lette.deadlines_api.data.notifications.enums.TimeRemaining
 import xyz.om3lette.deadlines_api.data.scopes.event.model.EventKind
@@ -27,8 +26,6 @@ data class EventReminderNotification(
     val chatId: Long,
     val timeZone: String,
     val language: Language,
-    @get:JsonProperty("deadline")
-    @param:JsonProperty("deadline")
     val event: RawEvent,
     val timeRemaining: TimeRemaining,
     val organization: RawOrganization,

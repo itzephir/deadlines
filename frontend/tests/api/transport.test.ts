@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { createAttachment } from "@/api/generated/endpoints/deadlines/deadlines";
+import { createAttachment } from "@/api/generated/endpoints/events/events";
 import { deleteUser, getUser, patchUser } from "@/api/generated/endpoints/user/user";
 import { apiRequest, refreshSession } from "@/api/transport";
 import emitter from "@/plugins/emitter";
